@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 from ...core.system import background
 from ...ui.theme import HUES
 from ...ui.widgets import ToggleSwitch, form_layout, hint, page, repolish
-from ..base import DeviceModule
+from ..base import DeviceModule, missing_module
 from . import g710, service
 
 
@@ -22,11 +22,7 @@ class KeyboardModule(DeviceModule):
 
     @classmethod
     def missing_requirements(cls) -> list[str]:
-        try:
-            import evdev  # noqa: F401
-            return []
-        except ImportError:
-            return ["python-evdev (sudo pacman -S python-evdev)"]
+        return missing_module("evdev", "python-evdev")
 
     def __init__(self, host) -> None:
         super().__init__(host)

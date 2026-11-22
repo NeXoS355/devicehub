@@ -94,11 +94,6 @@ class Pad:
 
 
 # ------------------------------------------------------------ Erkennung
-def event_nodes() -> frozenset[str]:
-    """Billiger Vergleichswert, um An- und Abstecken zu bemerken."""
-    return frozenset(p.name for p in Path("/sys/class/input").glob("event*"))
-
-
 def _driver(sysfs: Path) -> str:
     for p in (sysfs.parent, sysfs.parent.parent):
         drv = p / "driver"

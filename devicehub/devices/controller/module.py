@@ -8,9 +8,10 @@ from PyQt6.QtWidgets import (
     QColorDialog, QComboBox, QGridLayout, QGroupBox, QHBoxLayout, QLabel, QPushButton, QWidget,
 )
 
+from ...core.system import dir_signature
 from ...ui.theme import font
-from ...ui.widgets import BatteryGauge, form_layout, hint, labeled_slider, page
-from ..base import BatteryState, DeviceModule
+from ...ui.widgets import BatteryGauge, form_layout, hbox, hint, labeled_slider, page
+from ..base import BatteryState, DeviceModule, missing_module
 from . import gamepad as gp
 from .view import PadView
 
@@ -26,11 +27,7 @@ class ControllerModule(DeviceModule):
 
     @classmethod
     def missing_requirements(cls) -> list[str]:
-        try:
-            import evdev  # noqa: F401
-            return []
-        except ImportError:
-            return ["python-evdev (sudo pacman -S python-evdev)"]
+        return missing_module("evdev", "python-evdev")
 
     def __init__(self, host) -> None:
         super().__init__(host)
@@ -159,7 +156,7 @@ class ControllerModule(DeviceModule):
         self.btn_color.clicked.connect(self.pick_color)
         self.lbl_color = QLabel()
         self.lbl_color.setFixedSize(42, 22)
-        fl.addRow("Farbe", self._row(self.lbl_color, self.btn_color))
+        fl.addRow("Farbe", hbox(self.lbl_color, self.btn_color, stretch_first=False, stretch_end=True))
         self.lbl_light_note = hint()
         fl.addRow(self.lbl_light_note)
         self.box_light.setVisible(False)
@@ -167,19 +164,9 @@ class ControllerModule(DeviceModule):
         v.addStretch()
         return w
 
-    @staticmethod
-    def _row(*widgets) -> QWidget:
-        w = QWidget()
-        h = QHBoxLayout(w)
-        h.setContentsMargins(0, 0, 0, 0)
-        for x in widgets:
-            h.addWidget(x)
-        h.addStretch()
-        return w
-
     # ================================================== Erkennung
     def poll(self, force: bool = False) -> None:
-        nodes = gp.event_nodes()
+        nodes = dir_signature("/sys/class/input", "event*")
         if force or nodes != self.nodes:
             self.nodes = nodes
             self.rescan()

@@ -8,7 +8,7 @@ from PyQt6.QtWidgets import (
     QComboBox, QGroupBox, QHBoxLayout, QLabel, QPushButton, QSizePolicy, QWidget,
 )
 
-from ...core.system import background, usb_devices
+from ...core.system import background, dir_signature, usb_devices
 from ...ui.widgets import ToggleSwitch, form_layout, hint, labeled_slider, page
 from ..base import DeviceModule
 from . import v4l2
@@ -125,7 +125,7 @@ class CameraModule(DeviceModule):
 
     # ================================================== Erkennung
     def poll(self, force: bool = False) -> None:
-        sig = v4l2.signature()
+        sig = dir_signature("/sys/class/video4linux", "video*")
         if not force and sig == self.sig:
             return
         self.sig = sig

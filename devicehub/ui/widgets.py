@@ -7,16 +7,16 @@ from PyQt6.QtCore import (
     QEasingCurve, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, QVariantAnimation,
     pyqtProperty, pyqtSignal,
 )
-from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap
+from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPen
 from PyQt6.QtWidgets import (
-    QCheckBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QSizePolicy,
+    QCheckBox, QFormLayout, QFrame, QHBoxLayout, QLabel, QLayout, QPushButton, QScrollArea,
     QSlider, QVBoxLayout, QWidget,
 )
 
 from pathlib import Path
 
 from . import theme
-from .theme import AMBER, EDGE, INK, MUTED, PANEL, RED, TEXT, font
+from .theme import AMBER, EDGE, INK, MUTED, RED, TEXT, font
 
 LOW_BATTERY = 15
 
@@ -625,13 +625,26 @@ def labeled_slider(lo: int, hi: int, value: int, suffix: str = "") -> tuple[QWid
     return w, s
 
 
-def hbox(*widgets, stretch_first: bool = True) -> QWidget:
+def hbox(*widgets, stretch_first: bool = True, stretch_end: bool = False) -> QWidget:
+    """Widgets nebeneinander; das erste füllt die Breite (stretch_first) oder alle bleiben links (stretch_end)."""
     w = QWidget()
     lay = QHBoxLayout(w)
     lay.setContentsMargins(0, 0, 0, 0)
     for i, x in enumerate(widgets):
         lay.addWidget(x, 1 if (i == 0 and stretch_first) else 0)
+    if stretch_end:
+        lay.addStretch()
     return w
+
+
+def clear_layout(lay: QLayout) -> None:
+    """Alle Einträge entfernen – Widgets werden gelöscht, verschachtelte Layouts mitgeleert."""
+    while lay.count():
+        item = lay.takeAt(0)
+        if item.widget():
+            item.widget().deleteLater()
+        elif item.layout():
+            clear_layout(item.layout())
 
 
 def hint(text: str = "") -> QLabel:
@@ -648,7 +661,7 @@ def repolish(w: QWidget) -> None:
 
 
 __all__ = [
-    "BalanceMeter", "BatteryGauge", "DeviceNav", "DeviceTile", "PageTabs", "draw_device_icon", "ToggleSwitch", "app_icon", "draw_battery",
-    "form_layout", "hbox", "hint", "labeled_slider", "page", "repolish", "LOW_BATTERY",
-    "QSizePolicy",
+    "BalanceMeter", "BatteryGauge", "DeviceNav", "DeviceTile", "LOW_BATTERY", "PageTabs", "ToggleSwitch",
+    "app_icon", "clear_layout", "draw_battery", "draw_device_icon", "form_layout", "hbox", "hint",
+    "labeled_slider", "page", "repolish",
 ]

@@ -11,13 +11,13 @@ import shutil
 from PyQt6.QtCore import QProcess, QSize, QTimer
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (
-    QComboBox, QFileDialog, QGroupBox, QHBoxLayout, QLabel, QProgressBar, QPushButton, QStyle, QToolButton,
+    QApplication, QComboBox, QFileDialog, QGroupBox, QHBoxLayout, QLabel, QProgressBar, QPushButton, QStyle, QToolButton,
     QWidget,
 )
 
-from ...core.system import background
+from ...core.system import background, dir_signature
 from ...ui.theme import AMBER, EDGE, INK
-from ...ui.widgets import BatteryGauge, form_layout, hbox, hint, page
+from ...ui.widgets import BatteryGauge, clear_layout, form_layout, hbox, hint, page
 from ..base import BatteryState, DeviceModule
 from . import android, ios, kdeconnect, phones
 from .phones import Phone, fmt_bytes
@@ -140,7 +140,7 @@ class PhoneModule(DeviceModule):
         self.btn_files = QToolButton()
         icon = QIcon.fromTheme("folder-open", QIcon.fromTheme("folder"))
         if icon.isNull():  # kein Symbolthema → Qt-eigenes Ordnersymbol
-            icon = self.btn_files_style().standardIcon(QStyle.StandardPixmap.SP_DirOpenIcon)
+            icon = QApplication.style().standardIcon(QStyle.StandardPixmap.SP_DirOpenIcon)
         self.btn_files.setIcon(icon)
         self.folder_icon = icon
         self.btn_files.setIconSize(QSize(22, 22))
@@ -180,7 +180,7 @@ class PhoneModule(DeviceModule):
 
     # ================================================== Erkennung
     def poll(self, force: bool = False) -> None:
-        sig = phones_signature()
+        sig = dir_signature("/sys/bus/usb/devices")
         usb_changed = force or sig != self.sig
         if usb_changed:
             self.sig = sig
@@ -300,11 +300,6 @@ class PhoneModule(DeviceModule):
         background(work, done)
 
     @staticmethod
-    def btn_files_style() -> QStyle:
-        from PyQt6.QtWidgets import QApplication
-        return QApplication.style()
-
-    @staticmethod
     def files_url(p: Phone) -> str | None:
         """KIO-Adresse für den Dateimanager: iPhone über AFC (Medien/DCIM), Android über MTP."""
         if not p.usb or not (shutil.which("dolphin") or shutil.which("kioclient")):
@@ -404,10 +399,7 @@ class PhoneModule(DeviceModule):
         self.disk_form.setRowVisible(self.lbl_disk, p.storage is not None)
         self.lbl_disk_title.setText("Belegt" if p.storage else "Dateien")
         self.box_disk.setVisible(p.storage is not None or url is not None)
-        while self.links_lay.count():
-            w = self.links_lay.takeAt(0).widget()
-            if w:
-                w.deleteLater()
+        clear_layout(self.links_lay)
         links = p.links if url else []
         for name, target in links:
             b = QPushButton(self.folder_icon, name)
@@ -419,10 +411,7 @@ class PhoneModule(DeviceModule):
         self.host.status_changed()
 
     def render_kdc(self, p: Phone) -> None:
-        while self.kdc_lay.count():
-            w = self.kdc_lay.takeAt(0).widget()
-            if w:
-                w.deleteLater()
+        clear_layout(self.kdc_lay)
         k = p.kdc
         self.box_kdc.setVisible(k is not None)
         if k is None:
@@ -438,7 +427,3 @@ class PhoneModule(DeviceModule):
                 self.kdc_lay.addWidget(b)
         self.kdc_lay.addStretch()
 
-
-def phones_signature() -> frozenset[str]:
-    from pathlib import Path
-    return frozenset(p.name for p in Path("/sys/bus/usb/devices").iterdir())

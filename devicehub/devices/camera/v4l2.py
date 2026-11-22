@@ -77,10 +77,6 @@ class Control:
         return LABELS.get(self.name, self.name.replace("_", " ").capitalize())
 
 
-def signature() -> frozenset[str]:
-    return frozenset(p.name for p in Path("/sys/class/video4linux").glob("video*"))
-
-
 def _is_capture(path: str) -> bool:
     try:
         fd = os.open(path, os.O_RDONLY | os.O_NONBLOCK)

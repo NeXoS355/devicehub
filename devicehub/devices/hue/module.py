@@ -18,7 +18,7 @@ from huesync import screensync as ss
 
 from ...core.system import background, gui
 from ...ui.theme import AMBER, INK
-from ...ui.widgets import ToggleSwitch, form_layout, hint, page, repolish
+from ...ui.widgets import ToggleSwitch, clear_layout, form_layout, hint, page, repolish
 from ..base import DeviceModule
 from . import engine as eng
 from .room import RoomStrip
@@ -219,10 +219,7 @@ class HueModule(DeviceModule):
         self._updating = False
 
     def build_light_widgets(self) -> None:
-        while self.lights_box.count():
-            item = self.lights_box.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+        clear_layout(self.lights_box)
         self.rows = {}
         rooms = [r for r in self.rooms if r.kind == "room"]
         zones = [r for r in self.rooms if r.kind == "zone"]

@@ -16,7 +16,7 @@ from PyQt6.QtWidgets import (
 
 from ...core.system import background
 from ...ui.theme import HUES
-from ...ui.widgets import ToggleSwitch, form_layout, hint, labeled_slider, page
+from ...ui.widgets import ToggleSwitch, clear_layout, form_layout, hint, labeled_slider, page
 from ..base import DeviceModule
 from . import ddc
 
@@ -336,10 +336,7 @@ class MonitorModule(DeviceModule):
         return self.cfg.get("presets") or dict(DEFAULT_PRESETS)
 
     def render_presets(self) -> None:
-        while self.preset_row.count():
-            item = self.preset_row.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+        clear_layout(self.preset_row)
         for name in self.presets():
             b = QPushButton(name)
             b.setObjectName("segment")
@@ -417,10 +414,7 @@ class MonitorModule(DeviceModule):
 
     # ================================================== Anzeige
     def render_cards(self) -> None:
-        while self.cards_box.count():
-            item = self.cards_box.takeAt(0)
-            if item.widget():
-                item.widget().deleteLater()
+        clear_layout(self.cards_box)
         self.cards = {}
         n = len(self.monitors)
         self.lbl_found.setText(f"{n} Monitor{'e' if n != 1 else ''} mit DDC/CI erkannt." if n else

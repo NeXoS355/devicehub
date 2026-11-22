@@ -17,11 +17,6 @@ PRODUCTS = {  # PID → (Art, Name)
 }
 
 
-def usb_signature() -> frozenset[str]:
-    """Billiger Vergleichswert für An-/Abstecken."""
-    return frozenset(p.name for p in Path("/sys/bus/usb/devices").iterdir())
-
-
 def _video_node(usb_dir: Path) -> str | None:
     for v in sorted(Path("/sys/class/video4linux").glob("video*")):
         try:

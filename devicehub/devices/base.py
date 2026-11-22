@@ -47,6 +47,12 @@ class Host(Protocol):
     def status_changed(self) -> None: ...
 
 
+def missing_module(module: str, package: str) -> list[str]:
+    """Für missing_requirements(): [] wenn das Python-Modul da ist, sonst der Installationshinweis."""
+    import importlib.util
+    return [] if importlib.util.find_spec(module) else [f"{package} (sudo pacman -S {package})"]
+
+
 class DeviceModule(QObject):
     key: str = ""      # Name des Konfigurationsabschnitts
     title: str = ""    # Name in der Geräteleiste, z. B. „Headset“

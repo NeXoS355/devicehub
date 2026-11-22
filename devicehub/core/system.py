@@ -55,6 +55,12 @@ def background(work: Callable[[], object], done: Callable[[object], None] | None
     threading.Thread(target=runner, daemon=True).start()
 
 
+def dir_signature(path: str, pattern: str = "*") -> frozenset[str]:
+    """Billiger Vergleichswert für An- und Abstecken: die Namen der Einträge in einem sysfs-Ordner,
+    z. B. dir_signature("/sys/bus/usb/devices"). Ändert sich der Wert, lohnt eine genaue Suche."""
+    return frozenset(p.name for p in Path(path).glob(pattern))
+
+
 def usb_devices(vid: str | None = None) -> list[dict]:
     """Alle USB-Geräte (optional nur eines Herstellers) mit Angaben aus /sys – je Gerät einzeln,
     auch wenn mehrere dieselbe USB-ID haben (z. B. zwei gleiche Sensoren)."""

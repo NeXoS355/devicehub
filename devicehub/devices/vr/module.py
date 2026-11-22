@@ -5,8 +5,8 @@ from __future__ import annotations
 from PyQt6.QtCore import QTimer
 from PyQt6.QtWidgets import QGroupBox, QLabel, QVBoxLayout, QWidget
 
-from ...core.system import usb_speed_text
-from ...ui.widgets import form_layout, hint, page, repolish
+from ...core.system import dir_signature, usb_speed_text
+from ...ui.widgets import clear_layout, form_layout, hint, page, repolish
 from ..base import DeviceModule
 from . import rift
 
@@ -78,7 +78,7 @@ class VRModule(DeviceModule):
         return w
 
     def poll(self, force: bool = False) -> None:
-        sig = rift.usb_signature()
+        sig = dir_signature("/sys/bus/usb/devices")
         if not force and sig == self.sig:
             return
         self.sig = sig
@@ -96,8 +96,7 @@ class VRModule(DeviceModule):
             # Das Headset selbst hängt intern mit 12 Mbit/s am Kabel-Hub – entscheidend ist der Hub
             speed = hub3["speed"] if d["kind"] == "headset" and hub3 else d["speed"]
             self.dev_form.addRow(d["name"], QLabel(f"{usb_speed_text(speed)} · Seriennummer {d['serial']}"))
-        while self.chk_lay.count():
-            self.chk_lay.takeAt(0).widget().deleteLater()
+        clear_layout(self.chk_lay)
         for ok, text in rift.checks(self.devs):
             lbl = QLabel({True: "✔  ", False: "⚠  ", None: "ℹ  "}[ok] + text)
             lbl.setWordWrap(True)

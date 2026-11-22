@@ -6,7 +6,7 @@ from __future__ import annotations
 from PyQt6.QtCore import QEvent, QObject, Qt
 from PyQt6.QtWidgets import QGroupBox, QLabel, QVBoxLayout, QWidget
 
-from .widgets import form_layout, hint, page, repolish
+from .widgets import clear_layout, form_layout, hint, page, repolish
 
 
 class InfoPage(QObject):
@@ -26,10 +26,7 @@ class InfoPage(QObject):
         return False
 
     def render(self) -> None:
-        while self.boxes.count():
-            w = self.boxes.takeAt(0).widget()
-            if w:
-                w.deleteLater()
+        clear_layout(self.boxes)
         targets = self.module.device_info()
         if not targets:
             self.boxes.addWidget(hint("Kein Gerät verbunden."))
