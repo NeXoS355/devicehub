@@ -174,7 +174,7 @@ def get_lightbar(led: Path) -> tuple[int, int, int] | None:
 
 
 def set_lightbar(led: Path, rgb: tuple[int, int, int]) -> None:
-    """Wirft PermissionError ohne udev-Regel (udev/71-peripherie-playstation.rules)."""
+    """Wirft PermissionError ohne udev-Regel (udev/71-devicehub-playstation.rules)."""
     (led / "multi_intensity").write_text(" ".join(str(int(c)) for c in rgb))
     (led / "brightness").write_text((led / "max_brightness").read_text().strip())
 

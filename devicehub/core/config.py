@@ -5,20 +5,22 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-CONFIG_DIR = Path.home() / ".config" / "peripherie"
-_OLD_DIR = Path.home() / ".config" / "headset-manager"  # Name bis Nov. 2026
+CONFIG_DIR = Path.home() / ".config" / "devicehub"
+# Frühere Namen der App, neuester zuerst: „Peripherie“ (bis Nov. 2026), davor „headset-manager“
+_OLD_DIRS = [Path.home() / ".config" / "peripherie", Path.home() / ".config" / "headset-manager"]
 
 
 def migrate_config_dir() -> None:
-    """Einstellungen aus dem alten Ordner übernehmen (einmalig, beim Start)."""
-    if _OLD_DIR.is_dir() and not CONFIG_DIR.exists():
+    """Einstellungen aus dem Ordner eines früheren App-Namens übernehmen (einmalig, beim Start).
+    Gibt es den neuen Ordner schon, wird nichts angefasst – nie Daten überschreiben."""
+    if CONFIG_DIR.exists():
+        return
+    old = next((d for d in _OLD_DIRS if d.is_dir()), None)
+    if old is not None:
         try:
-            _OLD_DIR.rename(CONFIG_DIR)
+            old.rename(CONFIG_DIR)
         except OSError:
             pass
-
-
-migrate_config_dir()
 
 
 class Section(dict):

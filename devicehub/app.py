@@ -19,7 +19,7 @@ from PyQt6.QtWidgets import (
 )
 
 from . import APP_NAME
-from .core.config import Config
+from .core.config import Config, migrate_config_dir
 from .core.system import init_dispatcher
 from .devices import modules
 from .devices.base import DeviceModule
@@ -212,9 +212,10 @@ class MainWindow(QMainWindow):
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv if argv is None else argv
+    migrate_config_dir()  # nur hier und im Tastendienst – nie schon beim Import (Tests, Werkzeuge)
     app = QApplication(argv)
     app.setApplicationName(APP_NAME)
-    app.setDesktopFileName("peripherie")
+    app.setDesktopFileName("devicehub")
     app.setWindowIcon(app_icon())
     app.setQuitOnLastWindowClosed(False)
     apply_theme(app)

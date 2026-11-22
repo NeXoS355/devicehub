@@ -657,7 +657,7 @@ class HueModule(DeviceModule):
 
         def work():
             try:
-                key, clientkey = bridge_mod.pair(ip, app="peripherie", wait=30.0)
+                key, clientkey = bridge_mod.pair(ip, app="devicehub", wait=30.0)
                 config.set_device("bridge", ip=ip, key=key, clientkey=clientkey)
                 return ""
             except bridge_mod.NotPressed:

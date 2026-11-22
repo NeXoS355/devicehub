@@ -1,4 +1,4 @@
-"""devicehub („Peripherie“) – Verwaltung von Peripheriegeräten (Headset, Tastatur, Maus).
+"""DeviceHub – Verwaltung von PC-Zubehör (Headset, Tastatur, Maus, Controller, Licht …).
 
 Aufbau:
   core/     geräteunabhängige Helfer (Prozesse, Konfiguration, PipeWire, USB, Firmware)
@@ -7,4 +7,4 @@ Aufbau:
   app.py    Fensterhülle: Seitenleiste, Tray, Statusleiste
 """
 
-APP_NAME = "Peripherie"
+APP_NAME = "DeviceHub"

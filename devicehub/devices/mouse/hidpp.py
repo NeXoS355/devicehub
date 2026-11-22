@@ -3,7 +3,7 @@
 ratbagd liest die Maus nur beim Start aus und bemerkt nicht, wenn an der Maus
 DPI-Stufe oder Profil gewechselt werden. Diese Werte fragen wir direkt ab.
 
-Benötigt Zugriff auf das hidraw-Gerät (udev-Regel udev/70-peripherie-logitech-g502.rules).
+Benötigt Zugriff auf das hidraw-Gerät (udev-Regel udev/70-devicehub-logitech-g502.rules).
 Am Gerät geprüft (G502 Proteus Spectrum): Profil, DPI-Stufe und Sensor-DPI stimmen
 mit dem Zustand der Maus überein.
 """

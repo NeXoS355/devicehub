@@ -334,7 +334,7 @@ class ControllerModule(DeviceModule):
             gp.set_lightbar(self.lightbar, rgb)
         except PermissionError:
             self.lbl_light_note.setText(
-                "Keine Schreibrechte. Einmalig einrichten: sudo cp udev/71-peripherie-playstation.rules "
+                "Keine Schreibrechte. Einmalig einrichten: sudo cp udev/71-devicehub-playstation.rules "
                 "/etc/udev/rules.d/ && sudo udevadm control --reload && sudo udevadm trigger -s leds "
                 "– danach Controller neu verbinden.")
             return

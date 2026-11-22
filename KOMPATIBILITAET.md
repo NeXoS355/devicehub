@@ -1,4 +1,4 @@
-# Kompatibilitätsliste – Peripherie (devicehub)
+# Kompatibilitätsliste – DeviceHub
 
 Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungetestet · ❌ nicht unterstützt
 
@@ -57,7 +57,7 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
     **und** passender udev-Regel – die mitgelieferte Regel gilt nur für `046d:c332`.
   - Nur die erste erkannte Maus wird angezeigt.
 - **Funktionen:** Profile, DPI-Stufen, Abfragerate, Tastenbelegung/Makros, Beleuchtung
-- **Benötigt:** `libratbag`, udev-Regel `udev/70-peripherie-logitech-g502.rules`
+- **Benötigt:** `libratbag`, udev-Regel `udev/70-devicehub-logitech-g502.rules`
 
 ## Controller
 
@@ -77,7 +77,7 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
 | Touchpad, Bewegungssensoren, Mikrofon | – | – | ❌ |
 | Tasten umbelegen, Totzonen | ❌ | ❌ | ❌ |
 
-- **Benötigt:** `python-evdev`; Lightbar: udev-Regel `udev/71-peripherie-playstation.rules`
+- **Benötigt:** `python-evdev`; Lightbar: udev-Regel `udev/71-devicehub-playstation.rules`
 - Eingaben werden nur gelesen, solange die Test-Seite offen ist. Spiele werden nicht beeinflusst.
 
 ## Smartphone

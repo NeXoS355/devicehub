@@ -1,4 +1,4 @@
-# Peripherie-App: Zugriff auf die Logitech G502 Proteus Spectrum (046d:c332) für den angemeldeten
+# DeviceHub: Zugriff auf die Logitech G502 Proteus Spectrum (046d:c332) für den angemeldeten
 # Benutzer, damit die App aktive DPI-Stufe und Profil live abfragen kann (Anfrage senden, Antwort lesen).
 # Gilt nur für dieses eine Gerät. Entfernen: Datei löschen, dann udevadm control --reload.
 SUBSYSTEM=="hidraw", ATTRS{idVendor}=="046d", ATTRS{idProduct}=="c332", TAG+="uaccess"

@@ -348,6 +348,8 @@ class Daemon:
 
 
 def main() -> int:
+    from ...core.config import migrate_config_dir
+    migrate_config_dir()  # falls der Dienst vor der App startet
     if not g710.CONFIG_FILE.exists():
         g710.save_config(g710.default_config())
     Daemon().run()

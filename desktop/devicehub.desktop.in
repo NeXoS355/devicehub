@@ -1,0 +1,10 @@
+[Desktop Entry]
+Type=Application
+Name=DeviceHub
+GenericName=Geräteeinstellungen
+Comment=PC-Zubehör an einem Ort: Headset, Tastatur, Maus, Controller, Smartphone, Licht, Monitore
+Exec=python3 @APPDIR@/start.py
+Icon=@APPDIR@/devicehub/ui/icon.svg
+Categories=Settings;HardwareSettings;
+Keywords=peripherie;zubehör;headset;tastatur;maus;controller;smartphone;iphone;hue;licht;monitor;akku;dpi;makro;
+StartupNotify=false

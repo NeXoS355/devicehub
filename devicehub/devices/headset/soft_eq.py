@@ -42,7 +42,7 @@ def build_config(target_sink: str, description: str, gains: list[float]) -> str:
     links = ['{ output = "pre:Out" input = "b0:In" }']
     links += [f'{{ output = "b{i}:Out" input = "b{i + 1}:In" }}' for i in range(len(FREQS) - 1)]
     nl = "\n                "
-    return f"""# automatisch erzeugt von Peripherie – nicht von Hand bearbeiten
+    return f"""# automatisch erzeugt von DeviceHub – nicht von Hand bearbeiten
 context.properties = {{ log.level = 0 }}
 context.spa-libs = {{
     audio.convert.* = audioconvert/libspa-audioconvert

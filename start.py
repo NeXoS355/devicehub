@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Starter – die App liegt im Paket devicehub/ (gleichwertig: python3 -m devicehub).
 
-Aufruf:  peripherie.py [--tray] [--test-device]
+Aufruf:  start.py [--tray] [--test-device]
 """
 
 import sys

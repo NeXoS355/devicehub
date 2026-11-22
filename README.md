@@ -1,4 +1,4 @@
-# Peripherie
+# DeviceHub
 
 Eine App für Linux (KDE Plasma), die PC-Zubehör an einem Ort einstellt: Akkustände, Equalizer,
 Makrotasten, DPI, Monitorhelligkeit, Hue-Lampen und mehr. Sie läuft im Tray und blendet Geräte aus,
@@ -21,8 +21,8 @@ Wie gut welches Gerät unterstützt wird und was ungetestet ist, steht in [KOMPA
 ## Starten
 
 ```sh
-python3 peripherie.py            # Fenster öffnen
-python3 peripherie.py --tray     # nur im Tray starten
+python3 start.py            # Fenster öffnen
+python3 start.py --tray     # nur im Tray starten
 ./install-desktop.sh             # Eintrag im Startmenü anlegen
 ./install-desktop.sh --autostart # zusätzlich beim Anmelden im Tray starten
 ```
@@ -60,14 +60,14 @@ Fenster funktionieren. Er lässt sich in der App unter Tastatur → Dienst einri
 
 | Datei | Inhalt |
 |---|---|
-| `~/.config/peripherie/settings.json` | Einstellungen aller Bereiche |
-| `~/.config/peripherie/g710.json` | Belegung der G-Tasten |
+| `~/.config/devicehub/settings.json` | Einstellungen aller Bereiche |
+| `~/.config/devicehub/g710.json` | Belegung der G-Tasten |
 | `~/.config/huesync/config.json` | Hue-Kopplung und Sync-Einstellungen (gemeinsam mit `huesync` im Terminal) |
 
 ## Aufbau
 
 ```
-peripherie.py        Starter
+start.py             Starter
 devicehub/
   app.py             Fenster, Seitenleiste, Tray
   core/              Konfiguration, Prozesse, USB, Geräteangaben, PipeWire

@@ -22,7 +22,7 @@ PROFILES = ["M1", "M2", "M3"]
 M_BITS = {"M1": 0x10, "M2": 0x20, "M3": 0x40, "MR": 0x80}
 MIRROR_DEFAULT = bytes([0x1E, 0x1F, 0x20, 0x21, 0x22, 0x23])  # G1–G6 → Tasten 1–6
 
-from ...core.config import CONFIG_DIR  # noqa: E402  (übernimmt auch den alten Ordner)
+from ...core.config import CONFIG_DIR  # noqa: E402
 
 CONFIG_FILE = CONFIG_DIR / "g710.json"
 STATE_FILE = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "devicehub-g710.json"
