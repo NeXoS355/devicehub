@@ -58,6 +58,21 @@ def install() -> tuple[bool, str]:
     return code == 0, out
 
 
+def refresh() -> bool:
+    """Eingerichteten Dienst auf den aktuellen Ordner umstellen, falls die App verschoben wurde."""
+    path = UNIT_DIR / UNIT
+    try:
+        if not path.exists() or path.read_text() == unit_text():
+            return False
+        path.write_text(unit_text())
+    except OSError:
+        return False
+    _ctl("daemon-reload")
+    if _ctl("is-enabled", UNIT)[1].strip() == "enabled":
+        _ctl("restart", UNIT)
+    return True
+
+
 def start() -> tuple[int, str]:
     return _ctl("start", UNIT)
 

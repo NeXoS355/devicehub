@@ -3,8 +3,10 @@
 Kennt keine Gerätedetails – alles Gerätespezifische steckt in devices/<typ>/.
 
 Aufruf:  python3 -m devicehub [--tray] [--test-device]
-  --tray         nur im Tray starten
-  --test-device  HeadsetControl-Testgerät verwenden (alle Funktionen, eigene Einstellungsdatei)
+         python3 -m devicehub --install-desktop [--autostart]
+  --tray             nur im Tray starten
+  --test-device      HeadsetControl-Testgerät verwenden (alle Funktionen, eigene Einstellungsdatei)
+  --install-desktop  Startmenü-Eintrag anlegen (mit --autostart auch Start beim Anmelden)
 """
 
 from __future__ import annotations
@@ -19,6 +21,7 @@ from PyQt6.QtWidgets import (
 )
 
 from . import APP_NAME
+from .core import desktop
 from .core.config import Config, migrate_config_dir
 from .core.system import init_dispatcher
 from .devices import modules
@@ -212,6 +215,11 @@ class MainWindow(QMainWindow):
 
 def main(argv: list[str] | None = None) -> int:
     argv = sys.argv if argv is None else argv
+    if "--install-desktop" in argv:
+        for path in desktop.install(autostart="--autostart" in argv):
+            print(f"Angelegt: {path}")
+        return 0
+    desktop.refresh()  # App verschoben/umbenannt? Dann Startmenü/Autostart nachziehen
     migrate_config_dir()  # nur hier und im Tastendienst – nie schon beim Import (Tests, Werkzeuge)
     app = QApplication(argv)
     app.setApplicationName(APP_NAME)

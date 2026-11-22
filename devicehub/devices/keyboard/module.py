@@ -26,6 +26,7 @@ class KeyboardModule(DeviceModule):
 
     def __init__(self, host) -> None:
         super().__init__(host)
+        service.refresh()  # App verschoben/umbenannt? Dann Dienst auf neuen Ordner umstellen
         self.cfg_keys = g710.load_config()
         self.cfg_mtime = g710.config_mtime()
         self.edit_profile = "M1"
