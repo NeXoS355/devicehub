@@ -1,5 +1,5 @@
 """Philips Hue – Lampen, Szenen, Bildschirm- und Musik-Sync. Logik im Paket `huesync`
-(liegt neben devicehub, auch im Terminal nutzbar: python3 -m huesync tui).
+(liegt neben devicehub, mit eigenen Tests in tests/).
 
 engine.py  Laden und Sync-Steuerung (ohne Oberfläche)
 room.py    Raumleiste (welche Lampe welchen Bildteil liest)

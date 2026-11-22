@@ -400,16 +400,6 @@ class OneKnobTest(unittest.TestCase):
         aus.set_focus(t, 1.7)
         self.assertEqual((t.vocal_filter, t.bass_focus), (1.0, 1.0))
 
-    def test_cli_bass_focus_flag_sets_both_unless_vocal_given(self):
-        import argparse
-        from huesync import cli
-        args = argparse.Namespace(bass_focus=70.0, vocal_filter=None)
-        t = cli._music_tuning(args, {})
-        self.assertEqual((t.vocal_filter, t.bass_focus), (0.7, 0.7))
-        args = argparse.Namespace(bass_focus=70.0, vocal_filter=20.0)
-        t = cli._music_tuning(args, {})
-        self.assertEqual((t.vocal_filter, t.bass_focus), (0.2, 0.7))
-
 
 class WarmTest(unittest.TestCase):
     def test_2700k_is_warm_white_not_a_colour(self):

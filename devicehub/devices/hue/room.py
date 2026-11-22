@@ -1,5 +1,5 @@
 """Raumleiste: das Bild in Zonen, gefärbt wie gerade gestreamt, und darunter je Lampe,
-welchen Teil davon sie liest – die Abbildung wird gezeigt, nicht beschrieben (wie in der TUI).
+welchen Teil davon sie liest – die Abbildung wird gezeigt, nicht beschrieben.
 
 Die Lage der Markierungen und die Schattierung kommen aus huesync.zones – dieselbe
 Rechnung, die auch den Stream bestimmt.

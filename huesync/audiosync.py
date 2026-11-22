@@ -357,8 +357,7 @@ def set_focus(t: AudioTuning, fraction: float) -> None:
 
     The two overlap -- in pulse mode at full bass focus the mids are ignored,
     so the vocal filter has nothing left to act on -- and both push the same
-    way, towards the bass. Moving them together leaves one obvious control;
-    the CLI flags still set them apart for anyone who wants that.
+    way, towards the bass. Moving them together leaves one obvious control.
     """
     f = round(max(0.0, min(1.0, fraction)), 2)
     t.vocal_filter = t.bass_focus = f
@@ -457,7 +456,7 @@ def hue_of(rgb16: tuple[int, int, int], fallback: tuple[float, float, float]
 
 @dataclass
 class ScopeFrame:
-    """One frame of history for the TUI's music panel."""
+    """One frame of history for a music display."""
     peak: float        # loudest sample of the window, 0..1
     drives: float      # share of the window's power that fully drives the lamps
     weighs: float      # share that counts, but weighted down (bass focus)

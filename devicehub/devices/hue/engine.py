@@ -1,9 +1,8 @@
 """Philips Hue für die App – ohne Oberfläche. Baut auf dem Paket `huesync` auf.
 
-Lädt Lampen, Räume/Zonen und Szenen und steuert Bildschirm- und Musik-Sync genau so,
-wie es die Terminal-Oberfläche (huesync/tui.py) tut: dieselben Einstellungen aus
-~/.config/huesync/config.json, dieselben Tuning-/Mapping-Objekte, die der Stream jedes
-Bild neu liest – Änderungen wirken also sofort, ohne Neustart.
+Lädt Lampen, Räume/Zonen und Szenen und steuert Bildschirm- und Musik-Sync. Einstellungen
+und Kopplung liegen in ~/.config/huesync/config.json. Der Stream liest die Tuning-/Mapping-
+Objekte jedes Bild neu – Änderungen wirken also sofort, ohne Neustart.
 """
 
 from __future__ import annotations
@@ -18,7 +17,6 @@ from huesync import screensync as ss
 from huesync.bridge import Bridge, Light
 from huesync.http import request
 
-# wie huesync/tui.py
 DEFAULTS = {
     "area": "Monitor", "zones": "8x1", "blend": 1.0, "mapping": "weighted",
     "flip_y": False, "spread": 1.0, "fps": 25, "gamma": 1.0, "saturation": 1.35,
@@ -175,7 +173,7 @@ class SyncEngine:
             self.status("Sync beendet")
 
     def rest_lights(self) -> None:
-        """Wie in der TUI: erst nach dem Stream möglich, sonst überschreibt ihn das nächste Bild."""
+        """Erst nach dem Stream möglich, sonst überschreibt ihn das nächste Bild."""
         if self.on_exit == "keep":
             self.status("Sync beendet – Lampen behalten die letzte Farbe")
             return
@@ -269,7 +267,7 @@ class SyncEngine:
 
     # ---------------------------------------------------- Speichern
     def save(self) -> None:
-        """In ~/.config/huesync/config.json – gilt auch für huesync im Terminal."""
+        """In ~/.config/huesync/config.json."""
         m, t = self.mapping, self.tuning
         config.set_device("screensync", area=self.area_name, zones=f"{m.cols}x{m.rows}", blend=m.blend,
                           mapping=m.mode, flip_y=m.flip_y, spread=m.spread, fps=self.fps, gamma=t.gamma,

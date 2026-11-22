@@ -126,9 +126,9 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
   - Einrichtung: Bridge im Heimnetz suchen und koppeln (Knopf an der Bridge)
 - **Noch nicht in der App ausprobiert:** echter Sync-Start (übernimmt die Lampen, KDE fragt beim ersten
   Mal nach dem Bildschirm) – die zugrunde liegende Logik ist dieselbe wie in `huesync` und dort getestet
-- **Gemeinsam mit dem Terminal:** Logik und Tests im Paket `huesync` (`python3 -m huesync tui`),
-  Einstellungen in `~/.config/huesync/config.json`. Nicht gleichzeitig in App und Terminal syncen –
-  die Bridge erlaubt nur einen Stream.
+- **Aufbau:** Logik und Tests im Paket `huesync`, Einstellungen in `~/.config/huesync/config.json`.
+  Die Bridge erlaubt nur einen Stream gleichzeitig – läuft z. B. eine Sync Box oder die Hue-App-Synchronisation,
+  übernimmt der Sync von DeviceHub.
 
 ## Monitor
 

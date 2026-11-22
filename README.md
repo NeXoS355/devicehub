@@ -62,7 +62,7 @@ Fenster funktionieren. Er lässt sich in der App unter Tastatur → Dienst einri
 |---|---|
 | `~/.config/devicehub/settings.json` | Einstellungen aller Bereiche |
 | `~/.config/devicehub/g710.json` | Belegung der G-Tasten |
-| `~/.config/huesync/config.json` | Hue-Kopplung und Sync-Einstellungen (gemeinsam mit `huesync` im Terminal) |
+| `~/.config/huesync/config.json` | Hue-Kopplung und Sync-Einstellungen |
 
 ## Aufbau
 
@@ -73,7 +73,7 @@ devicehub/
   core/              Konfiguration, Prozesse, USB, Geräteangaben, PipeWire
   devices/<bereich>/ je Gerätetyp: Logik ohne Oberfläche + module.py mit den Seiten
   ui/                Gestaltung und gemeinsame Widgets
-huesync/             Philips-Hue-Steuerung, auch im Terminal nutzbar (eigenes README)
+huesync/             Philips-Hue-Logik ohne Oberfläche (technische Details im eigenen README)
 tests/               Tests für huesync
 udev/, desktop/      udev-Regeln und Vorlagen für den Startmenü-Eintrag
 ```
@@ -82,18 +82,11 @@ Ein neuer Gerätetyp ist ein Ordner unter `devicehub/devices/` mit einer Klasse,
 `DeviceModule` erbt; die Schnittstelle ist in [`devices/base.py`](devicehub/devices/base.py)
 beschrieben. Im Tray fragen die Module ihre Geräte nur so oft ab, wie es für Akku und Warnungen nötig ist.
 
-## huesync im Terminal
-
-```sh
-python3 -m huesync tui           # Terminal-Oberfläche
-python3 -m huesync light list    # Lampen und Gruppen
-```
-
-Mehr in [huesync/README.md](huesync/README.md).
-
 ## Tests
 
 ```sh
-python3 -m venv --system-site-packages .venv && .venv/bin/pip install pytest numpy
-.venv/bin/python -m pytest tests -q
+python3 -m unittest discover -s tests
 ```
+
+Die Tests decken die Hue-Logik ab (Zonen, Protokoll, Musik-Analyse samt Photosensitivitäts-Grenze).
+Sie brauchen nur Python; mit `python-numpy` laufen zusätzlich die Vergleiche gegen numpy.

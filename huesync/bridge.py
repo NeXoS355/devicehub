@@ -17,7 +17,7 @@ class NotPressed(Exception):
 
 
 def pair(
-    ip: str, app: str = "huesync-tui", device: str = "pc", wait: float = 30.0
+    ip: str, app: str = "devicehub", device: str = "pc", wait: float = 30.0
 ) -> tuple[str, str]:
     """Poll /api until the link button is pressed.
 

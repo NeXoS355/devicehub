@@ -1,7 +1,6 @@
 """Licht-Modul (Philips Hue): Lampen, Szenen, Bildschirm- und Musik-Sync, Einrichtung.
 
-Die Logik steckt im Paket `huesync` (auch im Terminal nutzbar: python3 -m huesync tui);
-hier nur die Oberfläche. Der Sync läuft weiter, wenn das Fenster im Tray ist.
+Die Logik steckt im Paket `huesync`; hier nur die Oberfläche. Der Sync läuft weiter, wenn das Fenster im Tray ist.
 """
 
 from __future__ import annotations
@@ -146,7 +145,7 @@ class HueModule(DeviceModule):
             ("Entertainment-Bereiche", ", ".join(a.name for a in self.areas) or "–"),
             ("Bildschirm-Sync möglich", "ja" if self.bcfg.get("clientkey") else
              "nein – Entertainment-Schlüssel fehlt, neu koppeln"),
-            ("Einstellungen", "~/.config/huesync/config.json (auch für huesync im Terminal)"),
+            ("Einstellungen", "~/.config/huesync/config.json"),
         ])]
 
     # ================================================== Laden
@@ -444,7 +443,7 @@ class HueModule(DeviceModule):
             ("Empfindlichkeit", "sensitivity", 0.1, 3.0, 0.05, lambda x: f"{x:.2f}"),
         ):
             sw, s = fslider(lo, hi, step, getattr(mu, attr), fmt)
-            if attr == "bass_focus":  # wie in der TUI: ein Regler für Bass-Fokus und Stimmenfilter
+            if attr == "bass_focus":  # ein Regler für Bass-Fokus und Stimmenfilter (set_focus)
                 s.valueChanged.connect(lambda val, st=step: aus.set_focus(mu, round(val * st, 4)))
             else:
                 s.valueChanged.connect(lambda val, a=attr, st=step: setattr(mu, a, round(val * st, 4)))
@@ -468,7 +467,7 @@ class HueModule(DeviceModule):
         v.addWidget(end)
 
         save = QHBoxLayout()
-        save.addWidget(hint("Gespeichert wird in ~/.config/huesync – die Werte gelten auch für huesync im Terminal."), 1)
+        save.addWidget(hint("Speichert die Regler als Standard für den nächsten Start."), 1)
         btn_save = QPushButton("Einstellungen speichern")
         btn_save.clicked.connect(self.save)
         save.addWidget(btn_save)
