@@ -1,0 +1,5 @@
+# Peripherie-App: Lightbar-Farbe von PlayStation-Controllern (DualShock 4, DualSense über hid-playstation)
+# für Benutzer schreibbar machen. Betrifft nur die Dateien brightness und multi_intensity der Lightbar.
+# Einrichten: sudo cp 71-peripherie-playstation.rules /etc/udev/rules.d/ && sudo udevadm control --reload
+# Entfernen: Datei löschen, dann udevadm control --reload.
+ACTION=="add", SUBSYSTEM=="leds", KERNEL=="*:rgb:indicator", DRIVERS=="playstation", RUN+="/bin/chmod 0666 /sys%p/brightness /sys%p/multi_intensity"

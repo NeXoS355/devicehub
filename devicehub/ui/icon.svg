@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <!-- Peripherie: Verteiler (Amber) mit vier angeschlossenen Geräten in den Kennfarben der App -->
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#25384B"/>
+      <stop offset="1" stop-color="#16222E"/>
+    </linearGradient>
+  </defs>
+  <rect x="8" y="8" width="240" height="240" rx="56" fill="url(#bg)" stroke="#2A3B4C" stroke-width="4"/>
+  <g stroke="#4A6178" stroke-width="12" stroke-linecap="round">
+    <line x1="128" y1="128" x2="68" y2="68"/>
+    <line x1="128" y1="128" x2="188" y2="68"/>
+    <line x1="128" y1="128" x2="188" y2="188"/>
+    <line x1="128" y1="128" x2="68" y2="188"/>
+  </g>
+  <circle cx="68" cy="68" r="26" fill="#6EC1C8"/>
+  <circle cx="188" cy="68" r="26" fill="#A493F2"/>
+  <circle cx="188" cy="188" r="26" fill="#8FCB7A"/>
+  <circle cx="68" cy="188" r="26" fill="#D98FC6"/>
+  <circle cx="128" cy="128" r="40" fill="#F0A43A"/>
+  <circle cx="128" cy="128" r="15" fill="#16222E"/>
+</svg>
