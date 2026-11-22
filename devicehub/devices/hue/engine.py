@@ -68,33 +68,24 @@ def bridge_info(ip: str) -> dict:
 def load_rooms(bridge: Bridge) -> tuple[list[Room], list[Light]]:
     """Räume/Zonen mit ihren Lampen und Szenen; dazu Lampen, die in keinem Raum stehen."""
     lights = {l.id: l for l in bridge.lights()}
-    owner = {}  # Gerät → Lampe (Räume listen Geräte, Zonen listen Lampen)
-    for item in bridge._get("light"):
-        owner[(item.get("owner") or {}).get("rid", "")] = item["id"]
-    kinds = {}
+    # Räume listen Geräte, Zonen listen Lampen → Gerät auf seine Lampe abbilden
+    owner = {(i.get("owner") or {}).get("rid", ""): i["id"] for i in bridge.resources("light")}
+    # grouped_light-Kennung (darüber wird geschaltet) → (Art, Raum-/Zonen-Kennung, an der die Szenen hängen)
+    groups = {}
     for kind in ("room", "zone"):
-        for item in bridge._get(kind):
+        for item in bridge.resources(kind):
             for s in item.get("services", []):
                 if s.get("rtype") == "grouped_light":
-                    kinds[s["rid"]] = kind
+                    groups[s["rid"]] = (kind, item["id"])
     scenes: dict[str, list] = {}
     for sid, name, group in bridge.scenes():
         scenes.setdefault(group, []).append((sid, name))
     rooms, placed = [], set()
     for g in bridge.groups():
-        member_ids = [owner.get(m, m) for m in g.members]
-        members = [lights[i] for i in member_ids if i in lights]
+        kind, rid = groups.get(g.id, ("room", ""))
+        members = [lights[i] for i in (owner.get(m, m) for m in g.members) if i in lights]
         placed.update(l.id for l in members)
-        rooms.append(Room(g, kinds.get(g.id, "room"), members, []))
-    # Szenen hängen am Raum/an der Zone (nicht am grouped_light)
-    group_rid = {}
-    for kind in ("room", "zone"):
-        for item in bridge._get(kind):
-            for s in item.get("services", []):
-                if s.get("rtype") == "grouped_light":
-                    group_rid[s["rid"]] = item["id"]
-    for r in rooms:
-        r.scenes = sorted(scenes.get(group_rid.get(r.group.id, ""), []), key=lambda x: x[1].lower())
+        rooms.append(Room(g, kind, members, sorted(scenes.get(rid, []), key=lambda x: x[1].lower())))
     rooms.sort(key=lambda r: (r.kind != "room", r.group.name.lower()))
     loose = sorted((l for l in lights.values() if l.id not in placed), key=lambda l: l.name.lower())
     return rooms, loose
@@ -192,8 +183,7 @@ class SyncEngine:
             area = ent.find_area(self.bridge, self.area_name)
             ids = ent.area_light_ids(self.bridge, area.id)
             if self.on_exit == "off":
-                for i in ids:
-                    self.bridge._put(f"light/{i}", {"on": {"on": False}})
+                self.bridge.lights_off(ids)
                 self.status("Sync beendet – Lampen aus")
             else:
                 self.bridge.rest_state(ids, mirek=self.exit_mirek, percent=self.exit_brightness)

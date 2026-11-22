@@ -81,6 +81,11 @@ class Bridge:
 
     # -- reads ------------------------------------------------------------- #
 
+    def resources(self, kind: str) -> list[dict]:
+        """Raw CLIP v2 items of one resource type ("light", "room", "zone", ...),
+        for callers that need fields the typed readers below leave out."""
+        return self._get(kind)
+
     def lights(self) -> list[Light]:
         out = []
         for item in self._get("light"):
@@ -177,6 +182,16 @@ class Bridge:
             }
             try:
                 self._put(f"light/{light_id}", body)
+            except Exception:
+                failed.append(light_id)
+        return failed
+
+    def lights_off(self, light_ids: list[str]) -> list[str]:
+        """Switch individual lights off. Returns the ids it could not set."""
+        failed = []
+        for light_id in light_ids:
+            try:
+                self._put(f"light/{light_id}", {"on": {"on": False}})
             except Exception:
                 failed.append(light_id)
         return failed

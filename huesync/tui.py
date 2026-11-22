@@ -460,8 +460,7 @@ class App:
             area = ent.find_area(self.bridge, self.area_name)
             light_ids = ent.area_light_ids(self.bridge, area.id)
             if self.on_exit == "off":
-                for light_id in light_ids:
-                    self.bridge._put(f"light/{light_id}", {"on": {"on": False}})
+                self.bridge.lights_off(light_ids)
                 self.set_status("lamps off")
             else:
                 self.bridge.rest_state(
