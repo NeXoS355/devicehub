@@ -10,7 +10,7 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
 | Tastatur | Logitech G710+ | `046d:c24d` | eigenes HID-Protokoll (hidraw + evdev/uinput) | ❌ nur G710+ |
 | Maus | Logitech G502 Proteus Spectrum | `046d:c332` | libratbag (ratbagd) + HID++ 2.0 | 🟡 libratbag-Mäuse, mit Einschränkungen |
 | Controller | Xbox One S Controller (USB) | `045e:02ea` | evdev (Kernel-Treiber xpad / hid-playstation) | 🟡 PlayStation, andere Xbox-Modelle, generische Gamepads |
-| Smartphone | iPhone 17 (iOS 27.2.1) | `05ac:12a8` | libimobiledevice + usbmuxd / adb | 🟡 andere iPhones/iPads, Android-Telefone |
+| Mobile | iPhone 17 (iOS 27.2.1), iPad (A16) (iPadOS 27.2.1) | `05ac:12a8` | libimobiledevice + usbmuxd / adb | 🟡 andere iPhones/iPads, Android-Telefone |
 | Webcam | – (keine vorhanden) | – | V4L2 (v4l2-ctl, ffmpeg) | 🟡 UVC-Webcams, z. B. Logitech C920/C922/C925e/Brio |
 | VR | Oculus Rift CV1 (Headset + 2 Sensoren) | `2833:0031`, `0211` | sysfs (nur lesend) | 🟡 Rift DK2 (erkannt, ungetestet) |
 | Licht | Philips Hue Bridge (BSB002) mit 4 Lampen | – (Netzwerk) | `huesync` (CLIP v2, Entertainment-API) | 🟡 jede Hue Bridge der 2. Generation |
@@ -80,7 +80,7 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
 - **Benötigt:** `python-evdev`; Lightbar: udev-Regel `udev/71-devicehub-playstation.rules`
 - Eingaben werden nur gelesen, solange die Test-Seite offen ist. Spiele werden nicht beeinflusst.
 
-## Smartphone
+## Mobile (iPhone, iPad, Android)
 
 - **Getestet:** iPhone 17 per USB ✅ – Name, Modell, iOS-Version, Akku mit Ladezustand und Ladezyklen,
   Speicher, Seriennummern; Akku auch im Tray-Tooltip und in der Warnung bei niedrigem Akku
@@ -88,6 +88,25 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
   - andere iPhones/iPads (Modellname für iPhone 8 bis 17, sonst der Gerätetyp wie „iPhone18,3“)
   - Android über adb: Modell, Android-Version, Akku mit Zustand und Temperatur, Speicher –
     nur mit eingeschaltetem USB-Debugging; ohne adb wird das Telefon nur erkannt
+- **iPad (A16) per USB:** Erkennung, Modell, iPadOS-Version, Akku, Speicher ✅
+- **Reiter „Backup“ (nur iPhone/iPad per USB):** Backup über `idevicebackup2` in einen wählbaren
+  Ordner (Standard `~/Backups/Mobile`), Format wie Finder/iTunes, ein vorhandenes Backup wird aktualisiert.
+  Vor dem Start: Platzbedarf (Obergrenze = belegter Gerätespeicher, abzüglich vorhandenem Backup, plus 1 GB
+  Reserve) gegen freien Platz am Zielort, Warnung wenn es nicht reicht. Fortschritt, Abbrechen, Verschlüsselung
+  ein/aus (Passwort wird nicht gespeichert), Anzeige des iCloud-Backups.
+- **Reiter „Update“:** „Nach Update suchen“ fragt nur auf Knopfdruck api.ipsw.me nach der neuesten
+  signierten Firmware (dieselbe Quelle wie `idevicerestore -l`). Voraussetzungen werden farbig angezeigt:
+  idevicerestore vorhanden, neuere Version, Akku ≥ 50 % oder am Ladegerät, Backup (hier oder iCloud) jünger als
+  24 h, Platz für Download + Entpacken (2 × IPSW + 1 GB in `~/.cache/devicehub/ipsw`). Gestartet wird
+  `idevicerestore -u <UDID> -l -C <Cache>` sichtbar im Terminal, nie mit `-e` (Löschen) und nie mit `-y`: ohne
+  Rückfragen würde idevicerestore Warnungen überspringen und bei fehlendem Update-Image still auf Löschen
+  umschalten. Im Terminal stellt es seine Rückfragen selbst.
+- **Fehlende Programme:** Beide Reiter zeigen jeweils ihre an, der Knopf „Fehlende Programme installieren“ öffnet nach
+  Rückfrage ein Terminal mit dem passenden Befehl (Arch: pacman/paru bzw. yay, Debian/Ubuntu: apt, Fedora: dnf).
+  Arch: idevicerestore über das eigene `packaging/idevicerestore/PKGBUILD` (fester Commit, System-Bibliotheken),
+  weil das AUR-Paket „idevicerestore“ den Stand von 2020 baut und „idevicerestore-git“ die System-Bibliotheken ersetzt.
+- Anzeige und Update-Suche mit iPad (A16) getestet ✅; Backup-Lauf, Verschlüsselung, Installation und Update
+  selbst noch ungetestet 🟡
 - **Nicht von jedem iOS geliefert:** maximale Akku-Kapazität (beim iPhone 17 mit iOS 27 fehlt sie)
 - **Kabellos (vorbereitet, ungetestet):** über KDE Connect im WLAN – Akku (auch im Tray), Datei senden,
   Klingeln lassen, Ping, bei Android „Dateien durchsuchen“. Hängt dasselbe Telefon zugleich an USB, wird es
@@ -142,4 +161,4 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
 
 ---
 
-*Neue Geräte prüfen:* `headsetcontrol -o json`, `ratbagctl list`, `ddcutil detect`, `evtest` (Controller), `v4l2-ctl --list-devices` (Webcam), `idevice_id -l` / `adb devices` (Smartphone).
+*Neue Geräte prüfen:* `headsetcontrol -o json`, `ratbagctl list`, `ddcutil detect`, `evtest` (Controller), `v4l2-ctl --list-devices` (Webcam), `idevice_id -l` / `adb devices` (Mobile).

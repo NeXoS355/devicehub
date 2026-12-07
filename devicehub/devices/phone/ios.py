@@ -10,7 +10,7 @@ import shutil
 from ...core.system import run
 from .phones import Phone
 
-MODELS = {  # ProductType → Name (Auswahl; sonst wird der ProductType angezeigt)
+MODELS = {  # ProductType → Name (Auswahl, iPads nur getestete; sonst wird der ProductType angezeigt)
     "iPhone10,1": "iPhone 8", "iPhone10,4": "iPhone 8", "iPhone10,2": "iPhone 8 Plus", "iPhone10,5": "iPhone 8 Plus",
     "iPhone10,3": "iPhone X", "iPhone10,6": "iPhone X", "iPhone11,8": "iPhone XR", "iPhone11,2": "iPhone XS",
     "iPhone11,6": "iPhone XS Max", "iPhone12,1": "iPhone 11", "iPhone12,3": "iPhone 11 Pro",
@@ -24,6 +24,7 @@ MODELS = {  # ProductType → Name (Auswahl; sonst wird der ProductType angezeig
     "iPhone17,1": "iPhone 16 Pro", "iPhone17,2": "iPhone 16 Pro Max", "iPhone17,5": "iPhone 16e",
     "iPhone18,1": "iPhone 17 Pro", "iPhone18,2": "iPhone 17 Pro Max", "iPhone18,3": "iPhone 17",
     "iPhone18,4": "iPhone Air",
+    "iPad15,7": "iPad (A16)", "iPad15,8": "iPad (A16)",
 }
 
 
@@ -75,7 +76,7 @@ def _carrier(raw: str) -> str:
 
 
 def folder_links(udid: str) -> list[tuple[str, str]]:
-    """Sprungziele für den Dateimanager (KDE-AFC) – nur Ordner, die jedes iPhone hat."""
+    """Sprungziele für den Dateimanager (KDE-AFC) – nur Ordner, die jedes iPhone/iPad hat."""
     base = f"afc://{udid}/"
     return [("Fotos und Videos", base + "DCIM/"), ("App-Dateien", base + "@apps/")]
 
@@ -95,27 +96,30 @@ def read(p: Phone) -> Phone:
     if missing():
         p.state = f"Für Details fehlt: {', '.join(missing())} (sudo pacman -S {' '.join(missing())})"
         return p
+    word = next((w for w in ("iPad", "iPod") if p.usb.get("product", "").startswith(w)), "iPhone")
     u = udid_for(p.usb.get("serial", ""))
     if u is None:
-        p.state = "Verbindung zum iPhone nicht möglich – läuft usbmuxd? (Kabel einmal neu einstecken)"
+        p.state = f"Verbindung zum {word} nicht möglich – läuft usbmuxd? (Kabel einmal neu einstecken)"
         return p
     p.udid = u
     udid = ["-u", u]
     code, out = run(["idevicepair", *udid, "validate"], timeout=8)
     if code != 0:
         low = out.lower()
-        p.state = ("iPhone entsperren und „Diesem Computer vertrauen“ bestätigen, dann „Koppeln“."
+        p.state = (f"{word} entsperren und „Diesem Computer vertrauen“ bestätigen, dann „Koppeln“."
                    if "pair" in low or "trust" in low or "password" in low else
-                   "Verbindung zum iPhone nicht möglich – läuft usbmuxd? (Kabel einmal neu einstecken)")
+                   f"Verbindung zum {word} nicht möglich – läuft usbmuxd? (Kabel einmal neu einstecken)")
         return p
     code, info = _kv(udid)
     if code != 0:
-        p.state = "iPhone antwortet nicht – entsperren und erneut versuchen."
+        p.state = f"{word} antwortet nicht – entsperren und erneut versuchen."
         return p
     p.ready = True
     p.name = info.get("DeviceName", p.name)
-    p.model = MODELS.get(info.get("ProductType", ""), info.get("ProductType", "iPhone"))
-    p.os = f"iOS {info.get('ProductVersion', '?')}"
+    ptype = info.get("ProductType", "")
+    p.product_type = ptype
+    p.model = MODELS.get(ptype, ptype or word)
+    p.os = f"{'iPadOS' if ptype.startswith('iPad') else 'iOS'} {info.get('ProductVersion', '?')}"
     _, bat = _kv([*udid, "-q", "com.apple.mobile.battery"])
     if bat.get("BatteryCurrentCapacity", "").isdigit():
         p.battery = int(bat["BatteryCurrentCapacity"])

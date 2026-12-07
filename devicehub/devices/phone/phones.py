@@ -26,6 +26,7 @@ class Phone:
     state: str = ""          # Klartext, wenn Details fehlen (Werkzeug fehlt, nicht gekoppelt …)
     ready: bool = False      # Details verfügbar
     udid: str = ""           # iPhone: Gerätekennung für afc://
+    product_type: str = ""   # iPhone/iPad: z. B. „iPad15,7“ (für die Update-Suche)
     links: list[tuple[str, str]] = field(default_factory=list)  # Ordner-Sprungziele (Name, KIO-Adresse)
     battery: int | None = None
     charging: bool = False

@@ -1,4 +1,4 @@
-"""Smartphone-Modul: iPhone und Android gemeinsam – Akku, Akkuzustand, Speicher, Kopplung.
+"""Modul „Mobile“: iPhone, iPad und Android gemeinsam – Akku, Akkuzustand, Speicher, Kopplung, iOS-Backup.
 
 Verbindungen: USB (alle Details) und KDE Connect über WLAN (Akku, Aktionen). Hängt dasselbe
 Telefon an beiden, wird es zu einem Eintrag zusammengeführt.
@@ -20,6 +20,7 @@ from ...ui.theme import AMBER, EDGE, INK
 from ...ui.widgets import BatteryGauge, clear_layout, form_layout, hbox, hint, page
 from ..base import BatteryState, DeviceModule
 from . import android, ios, kdeconnect, phones
+from .backup_view import BackupPage, device_word
 from .phones import Phone, fmt_bytes
 
 POLL_MS = 3000         # USB prüfen (billig)
@@ -29,7 +30,7 @@ DETAIL_BG_MS = 300_000  # im Tray: Akku fürs Tray seltener
 
 class PhoneModule(DeviceModule):
     key = "phone"
-    title = "Smartphone"
+    title = "Mobile"
     kind = "phone"
 
     def __init__(self, host) -> None:
@@ -45,12 +46,17 @@ class PhoneModule(DeviceModule):
     def build_pages(self) -> list[tuple[str, QWidget]]:
         self.timer = QTimer(self, interval=POLL_MS, timeout=self.poll)
         self.detail_timer = QTimer(self, interval=DETAIL_MS, timeout=self.read_details)
-        return [("Übersicht", self.build_overview())]
+        self.backup = BackupPage(self)
+        return [("Übersicht", self.build_overview()), ("Backup", self.backup.widget),
+                ("Update", self.backup.update_widget)]
 
     def start(self) -> None:
         self.timer.start()
         self.detail_timer.start()
         self.poll(force=True)
+
+    def shutdown(self) -> None:
+        self.backup.shutdown()
 
     def on_window_shown(self) -> None:
         self.poll(force=True)
@@ -84,7 +90,7 @@ class PhoneModule(DeviceModule):
         from ...core.deviceinfo import Target, usb_dev_target
         out = []
         for p in self.phones:
-            plat = {"ios": "iPhone/iOS", "android": "Android"}.get(p.platform, "unbekannt")
+            plat = {"ios": "iOS/iPadOS", "android": "Android"}.get(p.platform, "unbekannt")
             extra = [("Plattform", plat), ("Verbindung", " + ".join(p.via))]
             if p.kdc is not None:
                 extra.append(("KDE-Connect-ID", p.kdc.id))
@@ -92,7 +98,7 @@ class PhoneModule(DeviceModule):
                 t = usb_dev_target(p.model or p.name, p.usb, extra + p.details, p.os or "–")
             else:  # nur über WLAN: keine USB-Angaben
                 t = Target(p.model or p.name, p.os or "–", details=extra + p.details)
-            t.updates = ("der Update-Funktion des iPhones (Einstellungen → Allgemein → Softwareupdate)"
+            t.updates = ("der Update-Funktion des Geräts (Einstellungen → Allgemein → Softwareupdate)"
                              if p.platform == "ios" else
                              "der Update-Funktion des Telefons (Einstellungen → System → Systemupdate)")
             out.append(t)
@@ -103,7 +109,7 @@ class PhoneModule(DeviceModule):
         w, v = page()
         head = QHBoxLayout()
         names = QHBoxLayout()
-        self.lbl_name = QLabel("Suche Smartphone …")
+        self.lbl_name = QLabel("Suche Mobilgerät …")
         self.lbl_name.setObjectName("deviceName")
         names.addWidget(self.lbl_name)
         self.cmb = QComboBox()
@@ -193,7 +199,7 @@ class PhoneModule(DeviceModule):
         old = {p.key: p for p in self.phones}
         self.phones = []
         for plat, d in self.usb_found:
-            p = Phone(plat, d, d.get("product") or "Smartphone")
+            p = Phone(plat, d, d.get("product") or "Mobilgerät")
             prev = old.get(p.key)
             if prev:  # bisherige Details behalten, bis neu gelesen
                 p = prev
@@ -326,12 +332,12 @@ class PhoneModule(DeviceModule):
         if not p or p.platform != "ios":
             return
         self.btn_pair.setEnabled(False)
-        self.host.message("Auf dem iPhone „Vertrauen“ tippen …", 10000)
+        self.host.message(f"Auf dem {device_word(p)} „Vertrauen“ tippen …", 10000)
 
         def done(res):
             ok, out = res
             self.btn_pair.setEnabled(True)
-            self.host.message("✔ iPhone gekoppelt" if ok else f"✖ {out}", 8000)
+            self.host.message(f"✔ {device_word(p)} gekoppelt" if ok else f"✖ {out}", 8000)
             self.read_details()
         background(lambda: ios.pair(p.usb["serial"]), done)
 
@@ -339,19 +345,25 @@ class PhoneModule(DeviceModule):
     def render(self) -> None:
         p = self.phone
         if not p:
-            self.lbl_name.setText("Kein Smartphone gefunden")
+            self.lbl_name.setText("Kein Mobilgerät gefunden")
+            for w in (self.backup.widget, self.backup.update_widget):
+                self.host.set_page_visible(w, False)
+            self.backup.set_phone(None)
             return
         self.lbl_name.setText(p.name)
+        for w in (self.backup.widget, self.backup.update_widget):
+            self.host.set_page_visible(w, p.platform == "ios" and bool(p.usb))
+        self.backup.set_phone(p if p.platform == "ios" and p.usb else None)
         url = self.files_url(p)
         self.btn_files.setVisible(url is not None)
         self.btn_files.setToolTip(
-            "Fotos und Medien des iPhones im Dateimanager öffnen (über KDE, afc://)" if p.platform == "ios" else
+            f"Fotos und Medien des {device_word(p)}s im Dateimanager öffnen (über KDE, afc://)" if p.platform == "ios" else
             "Speicher des Telefons im Dateimanager öffnen (über KDE, mtp:/ – Dateiübertragung am Telefon erlauben)")
         if not p.usb:
             help_text = ("Kabellos über KDE Connect: Akku und Aktionen. Für Akkuzustand, Speicher und alle "
                          "Geräteangaben das Telefon per USB anschließen.")
         elif p.platform == "ios":
-            help_text = "Daten über libimobiledevice – das iPhone muss entsperrt sein und diesem PC vertrauen."
+            help_text = f"Daten über libimobiledevice – das {device_word(p)} muss entsperrt sein und diesem PC vertrauen."
         else:
             help_text = ("Daten über adb – dafür in den Entwickleroptionen des Telefons „USB-Debugging“ "
                          "einschalten und die Abfrage auf dem Telefon bestätigen.")

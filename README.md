@@ -10,7 +10,7 @@ die nicht angeschlossen sind.
 | Tastatur | G-Tasten mit Makros und Programmen, Profile M1–M3 | Logitech G710+ |
 | Maus | Profile, DPI-Stufen, Tasten, Beleuchtung | Logitech G502 Proteus Spectrum |
 | Controller | Live-Test, Stick-Drift, Vibration, Akku, Lightbar | Xbox One S |
-| Smartphone | Akku, Speicher, Ordner im Dateimanager; kabellos über KDE Connect | iPhone 17 |
+| Mobile | Akku, Speicher, Ordner im Dateimanager, iPhone/iPad-Backup und -Update; kabellos über KDE Connect | iPhone 17, iPad (A16) |
 | Webcam | Vorschau, Bildregler, Einstellungen merken | – (vorbereitet) |
 | VR | Anschluss-Prüfung, Firmware, Seriennummern | Oculus Rift CV1 |
 | Licht | Lampen, Szenen, Bildschirm- und Musik-Sync | Philips Hue Bridge |
@@ -42,6 +42,8 @@ sudo pacman -S libratbag python-gobject             # Maus (python-gobject auch 
 sudo pacman -S ddcutil                              # Monitore
 sudo pacman -S libimobiledevice usbmuxd kio-extras  # iPhone
 sudo pacman -S android-tools kdeconnect             # Android, kabellos (KDE Connect)
+# iPhone/iPad-Update: idevicerestore – Knopf „Fehlende Programme installieren“ im Reiter „Update“
+# (Arch: libirecovery aus dem AUR + packaging/idevicerestore/PKGBUILD)
 sudo pacman -S v4l-utils ffmpeg                     # Webcam
 sudo pacman -S gst-plugin-pipewire python-numpy     # Hue-Bildschirm-Sync (numpy optional)
 ```

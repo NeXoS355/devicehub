@@ -21,6 +21,7 @@ TEXT = "#E4E8EC"       # Text
 MUTED = "#8494A5"      # Nebentext
 AMBER = "#F0A43A"      # aktive Werte
 RED = "#E5484D"        # Mute, niedriger Akku
+GREEN = "#4CC38A"      # ausreichend, in Ordnung
 
 # Kennfarben der Gerätetypen – nur für Symbol, Gerätemarkierung und Reiter-Unterstrich.
 # Amber bleibt Werten und Reglern vorbehalten.
@@ -96,6 +97,7 @@ QPushButton:focus {{ border-color: {AMBER}; }}
 QPushButton:disabled {{ color: {MUTED}; border-color: {EDGE}; }}
 QPushButton#primary {{ background: {AMBER}; color: {INK}; border: none; font-weight: 600; }}
 QPushButton#primary:hover {{ background: #F5B65C; }}
+QPushButton#primary:disabled {{ background: {EDGE}; color: {MUTED}; }}
 
 QPushButton#micButton {{
     border-radius: 24px; padding: 12px 22px; font-weight: 600; font-size: 16px;
