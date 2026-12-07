@@ -15,6 +15,7 @@ die nicht angeschlossen sind.
 | VR | Anschluss-Prüfung, Firmware, Seriennummern | Oculus Rift CV1 |
 | Licht | Lampen, Szenen, Bildschirm- und Musik-Sync | Philips Hue Bridge |
 | Monitore | Helligkeit, Kontrast, Farbe, Eingang (DDC/CI) | Samsung U28E590, LG UltraGear |
+| Bluetooth | Verbundene und gekoppelte Geräte mit Akku und Profilen; Treiber, Chip und Firmware des Adapters | – (ungetestet, kein Adapter vorhanden) |
 
 Wie gut welches Gerät unterstützt wird und was ungetestet ist, steht in [KOMPATIBILITAET.md](KOMPATIBILITAET.md).
 
@@ -46,6 +47,7 @@ sudo pacman -S android-tools kdeconnect             # Android, kabellos (KDE Con
 # (Arch: libirecovery aus dem AUR + packaging/idevicerestore/PKGBUILD)
 sudo pacman -S v4l-utils ffmpeg                     # Webcam
 sudo pacman -S gst-plugin-pipewire python-numpy     # Hue-Bildschirm-Sync (numpy optional)
+sudo pacman -S bluez && sudo systemctl enable --now bluetooth   # Bluetooth (Ubuntu/Mint: vorinstalliert)
 ```
 
 Für zwei Geräte gibt es udev-Regeln in [`udev/`](udev/): die Live-Abfrage der G502 und die Lightbar
@@ -90,5 +92,6 @@ beschrieben. Im Tray fragen die Module ihre Geräte nur so oft ab, wie es für A
 python3 -m unittest discover -s tests
 ```
 
-Die Tests decken die Hue-Logik ab (Zonen, Protokoll, Musik-Analyse samt Photosensitivitäts-Grenze).
+Die Tests decken die Hue-Logik ab (Zonen, Protokoll, Musik-Analyse samt Photosensitivitäts-Grenze),
+außerdem Backup/Update fürs iPhone und das Auslesen von BlueZ und Kernel-Log für Bluetooth.
 Sie brauchen nur Python; mit `python-numpy` laufen zusätzlich die Vergleiche gegen numpy.

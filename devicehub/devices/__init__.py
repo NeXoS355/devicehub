@@ -6,6 +6,7 @@ Tastatur-Dienst dieses Paket nutzen kann, ohne die Oberfläche zu laden.
 
 
 def modules() -> list:
+    from .bluetooth import BluetoothModule
     from .camera import CameraModule
     from .controller import ControllerModule
     from .headset import HeadsetModule
@@ -15,4 +16,5 @@ def modules() -> list:
     from .mouse import MouseModule
     from .phone import PhoneModule
     from .vr import VRModule
-    return [HeadsetModule, KeyboardModule, MouseModule, ControllerModule, PhoneModule, CameraModule, VRModule, HueModule, MonitorModule]
+    return [HeadsetModule, KeyboardModule, MouseModule, ControllerModule, PhoneModule, CameraModule, VRModule, HueModule, MonitorModule,
+            BluetoothModule]

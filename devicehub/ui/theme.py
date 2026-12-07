@@ -28,7 +28,7 @@ GREEN = "#4CC38A"      # ausreichend, in Ordnung
 HUES = {"headset": "#6EC1C8", "keyboard": "#A493F2", "mouse": "#8FCB7A", "monitor": "#86A8E7",
         "controller": "#D98FC6",
         "camera": "#E3C06A", "vr": "#7FD3B0", "phone": "#9FB4C7",
-        "light": "#FFB08A"}
+        "light": "#FFB08A", "bluetooth": "#6FA8F5"}
 
 FAMILY = "Barlow"
 FAMILY_NUM = "Barlow Semi Condensed"

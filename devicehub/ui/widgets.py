@@ -318,6 +318,10 @@ def draw_device_icon(p: QPainter, r: QRectF, kind: str, color: QColor) -> None:
         p.drawEllipse(R(0.18, 0.40, 0.20, 0.20))                         # Linsen
         p.drawEllipse(R(0.62, 0.40, 0.20, 0.20))
         p.drawArc(R(0.42, 0.56, 0.16, 0.16), 0, 180 * 16)                 # Nasenaussparung
+    elif kind == "bluetooth":
+        pts = [(0.30, 0.32), (0.68, 0.66), (0.50, 0.84), (0.50, 0.16), (0.68, 0.34), (0.30, 0.68)]  # Rune
+        for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+            p.drawLine(QPointF(x0 + ax * s, y0 + ay * s), QPointF(x0 + bx * s, y0 + by * s))
     else:
         p.drawRoundedRect(R(0.15, 0.15, 0.7, 0.7), 0.12 * s, 0.12 * s)
     p.restore()

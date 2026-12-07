@@ -29,6 +29,7 @@ class Target:
     version: str = "–"              # installierte Firmware laut Gerät
     updates: str = DEFAULT_TOOL     # wo es Updates gibt, z. B. „Logitech G HUB …“
     details: list[tuple[str, str]] = field(default_factory=list)
+    notes: list[str] = field(default_factory=list)  # längere Angaben, je eine eigene Zeile (z. B. Kernel-Log)
 
 
 def tool_for(vid: str) -> str:

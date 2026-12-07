@@ -15,6 +15,7 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
 | VR | Oculus Rift CV1 (Headset + 2 Sensoren) | `2833:0031`, `0211` | sysfs (nur lesend) | 🟡 Rift DK2 (erkannt, ungetestet) |
 | Licht | Philips Hue Bridge (BSB002) mit 4 Lampen | – (Netzwerk) | `huesync` (CLIP v2, Entertainment-API) | 🟡 jede Hue Bridge der 2. Generation |
 | Monitor | Samsung U28E590, LG UltraGear | – (I²C) | DDC/CI über ddcutil 3.x | 🟡 alle Monitore mit DDC/CI |
+| Bluetooth | – (kein Adapter vorhanden) | – | sysfs + BlueZ (busctl) + Kernel-Log, nur lesend | 🟡 alle Adapter mit Linux-Treiber |
 
 ---
 
@@ -163,3 +164,26 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
 ---
 
 *Neue Geräte prüfen:* `headsetcontrol -o json`, `ratbagctl list`, `ddcutil detect`, `evtest` (Controller), `v4l2-ctl --list-devices` (Webcam), `idevice_id -l` / `adb devices` (Mobile).
+
+## Bluetooth
+
+Nur lesend: koppeln, verbinden und ein-/ausschalten bleibt bei den Bluetooth-Einstellungen von KDE.
+Mit Beispieldaten getestet (Intel, Realtek, MediaTek), noch nicht an echter Hardware.
+
+Auf allen Distributionen mit systemd ≥ 240 und BlueZ gedacht (Arch, Ubuntu ab 22.04, Linux Mint ab 21):
+
+- Einstellungen-Knopf je Desktop: KDE `systemsettings`, GNOME/Ubuntu `gnome-control-center`,
+  Cinnamon/Xfce/MATE (Mint) `blueman-manager` bzw. `blueberry`; ohne passendes Programm kein Knopf.
+- Kernel-Log: journald, sonst `dmesg`, sonst `/var/log/kern.log`. Auf Ubuntu/Mint braucht das die Gruppe
+  `adm` (Standard für den ersten Benutzer), sonst steht unter „Info“ ein Hinweis; Firmware dann aus USB.
+- Ältere BlueZ (5.64 in Ubuntu 22.04) melden Chiphersteller und Version nicht – dann `btmgmt info`
+  (lesend, ohne root) und als Letztes die USB-Hersteller-ID.
+
+| Funktion | Quelle | Stand |
+|---|---|---|
+| Verbundene / gekoppelte Geräte, Art, Profile | BlueZ `Device1` | 🟡 |
+| Akkustand eines Geräts | BlueZ `Battery1` (nicht jedes Gerät meldet ihn) | 🟡 |
+| Hersteller, Geräte-ID, Geräteversion | BlueZ `Modalias` (Device-ID-Profil) | 🟡 |
+| Treiber, Hersteller-Hilfsmodul, USB-/PCI-ID, Funksperre | sysfs | 🟡 |
+| Chiphersteller, Bluetooth-Version | BlueZ `Manufacturer`/`Version` (neuere BlueZ), sonst Realtek-Log | 🟡 |
+| Firmware-Version und -Datei | Kernel-Log dieses Starts (`journalctl -k`) | 🟡 Intel, Realtek, MediaTek, Broadcom, Qualcomm |

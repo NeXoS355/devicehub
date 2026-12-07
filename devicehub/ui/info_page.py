@@ -44,6 +44,16 @@ class InfoPage(QObject):
                 f.addRow(label, val)
             # eigene Zeile statt Formularzeile: mehrzeiliger Text in QFormLayout wird sonst je nach
             # Schrift/Skalierung zu niedrig berechnet und oben und unten abgeschnitten
+            if t.notes:
+                head = QLabel(t.notes[0])
+                head.setProperty("state", "empty")
+                repolish(head)
+                bl.addWidget(head)
+                for line in t.notes[1:]:
+                    n = QLabel(line)
+                    n.setWordWrap(True)
+                    n.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+                    bl.addWidget(n)
             st = QLabel(f"Firmware-Updates mit {t.updates}.")
             st.setWordWrap(True)
             st.setProperty("state", "empty")
