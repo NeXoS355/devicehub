@@ -35,8 +35,8 @@ class Versions(unittest.TestCase):
 
 class Command(unittest.TestCase):
     def test_update_never_erases_or_skips_prompts(self):
-        cmd = up.command("0000-ABC")
-        self.assertIn("idevicerestore -u 0000-ABC -l -C", cmd)
+        cmd = up.command("0000-ABC", "/usr/local/bin/idevicerestore")
+        self.assertIn("&& /usr/local/bin/idevicerestore -u 0000-ABC -l -C", cmd)
         for flag in (" -e", "--erase", " -y", "--no-input"):
             self.assertNotIn(flag, cmd)
 

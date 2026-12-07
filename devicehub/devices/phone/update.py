@@ -116,7 +116,14 @@ def checks(*, has_tool: bool, fw: Firmware | None, installed: str, battery: int 
     return out
 
 
-def command(udid: str) -> str:
-    """Shell-Befehl fürs Terminal: Update (kein -e), interaktiv (kein -y), neueste signierte Firmware."""
+def tool_path() -> str | None:
+    """Vollständiger Pfad des idevicerestore, das DeviceHub benutzt (erstes im Suchpfad), sonst None."""
+    p = shutil.which("idevicerestore")
+    return str(Path(p).resolve()) if p else None
+
+
+def command(udid: str, exe: str) -> str:
+    """Shell-Befehl fürs Terminal: Update (kein -e), interaktiv (kein -y), neueste signierte Firmware.
+    exe ist der angezeigte, geprüfte Pfad – so läuft genau dieses Programm und kein anderes gleichnamiges."""
     c = shlex.quote(str(cache_dir()))
-    return f"mkdir -p {c} && idevicerestore -u {shlex.quote(udid)} -l -C {c}"
+    return f"mkdir -p {c} && {shlex.quote(exe)} -u {shlex.quote(udid)} -l -C {c}"

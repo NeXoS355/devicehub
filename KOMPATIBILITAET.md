@@ -98,7 +98,8 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
   signierten Firmware (dieselbe Quelle wie `idevicerestore -l`). Voraussetzungen werden farbig angezeigt:
   idevicerestore vorhanden, neuere Version, Akku ≥ 50 % oder am Ladegerät, Backup (hier oder iCloud) jünger als
   24 h, Platz für Download + Entpacken (2 × IPSW + 1 GB in `~/.cache/devicehub/ipsw`). Gestartet wird
-  `idevicerestore -u <UDID> -l -C <Cache>` sichtbar im Terminal, nie mit `-e` (Löschen) und nie mit `-y`: ohne
+  `<Pfad>/idevicerestore -u <UDID> -l -C <Cache>` sichtbar im Terminal (der Reiter zeigt den gefundenen Pfad –
+  auch selbst gebaute Programme im Suchpfad, z. B. `/usr/local/bin` – und genau dieser wird ausgeführt), nie mit `-e` (Löschen) und nie mit `-y`: ohne
   Rückfragen würde idevicerestore Warnungen überspringen und bei fehlendem Update-Image still auf Löschen
   umschalten. Im Terminal stellt es seine Rückfragen selbst.
 - **Fehlende Programme:** Beide Reiter zeigen jeweils ihre an, der Knopf „Fehlende Programme installieren“ öffnet nach

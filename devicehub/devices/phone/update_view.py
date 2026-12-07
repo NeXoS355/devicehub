@@ -29,6 +29,10 @@ class UpdateBox:
         f = form_layout(box)
         self.lbl_os = QLabel()
         f.addRow("Installiert", self.lbl_os)
+        self.lbl_tool = QLabel()
+        self.lbl_tool.setWordWrap(True)
+        self.lbl_tool.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+        f.addRow("Programm", self.lbl_tool)
         self.lbl_avail = QLabel()
         self.lbl_avail.setWordWrap(True)
         self.btn_search = QPushButton("Nach Update suchen")
@@ -82,7 +86,9 @@ class UpdateBox:
             self.lbl_avail.setText(f"{self.fw.version} – aktuell")
 
         st = pg.status
-        cks = up.checks(has_tool="idevicerestore" not in pg.missing_binaries(), fw=self.fw, installed=installed,
+        exe = up.tool_path()
+        self.lbl_tool.setText(exe or "idevicerestore nicht gefunden")
+        cks = up.checks(has_tool=exe is not None, fw=self.fw, installed=installed,
                         battery=p.battery if p else None, charging=bool(p and p.charging),
                         backup_date=st.date if st and st.complete else None, cloud_date=pg.dev.get("cloud_date"))
         current = self.fw is not None and not up.newer(self.fw.version, installed)
@@ -141,7 +147,10 @@ class UpdateBox:
         if not p or not fw or not udid:
             return
         word = pg.word()
-        cmd = up.command(udid)
+        exe = up.tool_path()
+        if exe is None:
+            return
+        cmd = up.command(udid, exe)
         if terminal.find() is None:
             QMessageBox.warning(pg.widget.window(), "Update", "Kein Terminalprogramm gefunden (z. B. konsole).")
             return
