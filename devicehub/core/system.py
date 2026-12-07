@@ -104,3 +104,20 @@ def usb_info(vid: str, pid: str) -> dict:
         except (OSError, ValueError):
             continue
     return {}
+
+
+def os_family(os_release: str | None = None) -> str:
+    """arch | debian | fedora | unknown – aus /etc/os-release (ID und ID_LIKE)."""
+    if os_release is None:
+        try:
+            os_release = Path("/etc/os-release").read_text()
+        except OSError:
+            return "unknown"
+    ids: set[str] = set()
+    for line in os_release.splitlines():
+        if line.startswith(("ID=", "ID_LIKE=")):
+            ids |= set(line.split("=", 1)[1].strip().strip('"').split())
+    for fam, names in (("arch", {"arch"}), ("debian", {"debian", "ubuntu"}), ("fedora", {"fedora", "rhel"})):
+        if ids & names:
+            return fam
+    return "unknown"

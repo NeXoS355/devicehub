@@ -180,10 +180,6 @@ class MouseModule(DeviceModule):
     title = "Maus"
     kind = "mouse"
 
-    @classmethod
-    def missing_requirements(cls) -> list[str]:
-        return [] if rb.installed() else ["libratbag (sudo pacman -S libratbag)"]
-
     def __init__(self, host) -> None:
         super().__init__(host)
         self.rb: rb.Ratbag | None = None

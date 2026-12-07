@@ -11,6 +11,7 @@ Aufruf:  python3 -m devicehub [--tray] [--test-device]
 
 from __future__ import annotations
 
+import os
 import sys
 
 from PyQt6.QtCore import QEvent, Qt, QTimer
@@ -24,10 +25,11 @@ from . import APP_NAME
 from .core import desktop
 from .core.config import Config, migrate_config_dir
 from .core.system import init_dispatcher
-from .devices import modules
+from .devices import REGISTRY, enabled, install_hint
 from .devices.base import DeviceModule
 from .ui.theme import HUES, apply_theme
 from .ui.info_page import InfoPage
+from .ui.settings_page import SettingsPage
 from .ui.widgets import LOW_BATTERY, DeviceNav, DeviceTile, PageTabs, app_icon, hint, page
 
 
@@ -47,17 +49,34 @@ class MainWindow(QMainWindow):
         self.tile_index: dict[DeviceModule, int] = {}
         self.low_warned: set[str] = set()
         self.page_tabs: dict[QWidget, tuple[PageTabs, int]] = {}
-        for cls in modules():
-            hue = HUES.get(cls.kind, "#8494A5")
-            tile = self.nav.addDevice(cls.kind, cls.title, hue)
-            missing = cls.missing_requirements()
-            if missing:  # Programm fehlt → Hinweisseite statt Modul
-                w, v = page(cls.title)
-                v.addWidget(hint(f"Für dieses Gerät fehlt: {', '.join(missing)}. "
-                                 "Nach der Installation die App neu starten."))
+        self.restart_requested = False
+        choices = self.config.section("app").get("modules") or {}
+        running: set[str] = set()
+        errors: dict[str, str] = {}
+        for info in REGISTRY:
+            if not enabled(info, choices):
+                continue  # abgeschaltet: nicht laden, keine Kachel
+            running.add(info.key)
+            hue = HUES.get(info.kind, "#8494A5")
+            tile = self.nav.addDevice(info.kind, info.title, hue)
+            missing = info.missing()
+            cls = None
+            if not missing:
+                try:
+                    cls = info.load()
+                except Exception as e:  # z. B. fehlendes Python-Modul – die übrigen Module laufen weiter
+                    errors[info.key] = f"{type(e).__name__}: {e}"
+            if cls is None:  # Programm fehlt oder Laden gescheitert → Hinweisseite statt Modul
+                w, v = page(info.title)
+                v.addWidget(hint(
+                    f"Für dieses Gerät fehlt: {', '.join(n.title for n in missing)} – installieren mit "
+                    f"„{install_hint(missing)}“. Danach die App neu starten." if missing else
+                    f"Das Modul konnte nicht geladen werden ({errors[info.key]})."))
+                v.addWidget(hint("Unter „Einstellungen“ stehen alle Abhängigkeiten und Befehle für andere "
+                                 "Systeme; dort lässt sich das Modul auch abschalten."))
                 v.addStretch()
                 self.devices.addWidget(w)
-                tile.setStatus("Einrichtung nötig")
+                tile.setStatus("Einrichtung nötig" if missing else "Fehler beim Laden")
                 continue
             mod = cls(self)
             pages = mod.build_pages() + [("Info", InfoPage(mod).widget)]
@@ -65,13 +84,21 @@ class MainWindow(QMainWindow):
             self.modules.append(mod)
             self.tiles[mod] = tile
             tile.setVisible(False)  # erst zeigen, wenn ein passendes Gerät erkannt ist
+        # Einstellungen: fester Eintrag unten in der Seitenleiste
+        loaded = {m.key: m for m in self.modules}
+        self.settings = SettingsPage(self.config, running, errors, self.restart,
+                                     lambda key: loaded[key].available() if key in loaded else None)
+        self.nav.addDevice("settings", "Einstellungen", "#8494A5", footer=True).setStatus("Module")
+        self.settings_panel = self._device_panel([("Einstellungen", self.settings.widget)], "#8494A5")
+        self.devices.addWidget(self.settings_panel)
         # Platzhalter, solange kein unterstütztes Gerät angeschlossen ist
         self.empty_page, ev = page()
         ev.addStretch()
         self.lbl_empty = QLabel("Suche nach Geräten …")
         self.lbl_empty.setObjectName("deviceName")
         ev.addWidget(self.lbl_empty)
-        ev.addWidget(hint("Unterstützte Geräte erscheinen hier automatisch, sobald sie angeschlossen sind."))
+        ev.addWidget(hint("Unterstützte Geräte erscheinen hier automatisch, sobald sie angeschlossen sind. "
+                          "Welche Gerätetypen die App sucht, legst du unter „Einstellungen“ fest."))
         ev.addStretch()
         self.devices.addWidget(self.empty_page)
         self.nav.currentChanged.connect(
@@ -143,7 +170,9 @@ class MainWindow(QMainWindow):
         for mod, tile in self.tiles.items():
             tile.setStatus(mod.status_text())
             self.nav.setTileVisible(self.tile_index[mod], mod.available())
-        if not self.nav.hasVisibleTiles():
+        if self.devices.currentWidget() is self.settings_panel:
+            self.settings.render()  # Kennzeichen „Gerät verbunden“ aktuell halten
+        elif not self.nav.hasVisibleTiles():
             self.devices.setCurrentWidget(self.empty_page)
 
     def battery_changed(self) -> None:
@@ -201,6 +230,11 @@ class MainWindow(QMainWindow):
         if e.type() == QEvent.Type.WindowStateChange:
             self.update_background()
 
+    def restart(self) -> None:
+        """App beenden und neu starten (nach dem Ein-/Ausschalten von Modulen); main() startet neu."""
+        self.restart_requested = True
+        QApplication.quit()
+
     def shutdown(self) -> None:
         for mod in self.modules:
             mod.shutdown()
@@ -232,4 +266,13 @@ def main(argv: list[str] | None = None) -> int:
     if "--tray" not in argv:
         win.show()
     QTimer.singleShot(0, win.update_background)  # auch beim Start nur im Tray
-    return app.exec()
+    code = app.exec()
+    if win.restart_requested:  # erst hier: alle Module haben ihre shutdown()-Arbeit erledigt
+        os.execv(sys.executable, restart_argv(sys.executable, sys.orig_argv))
+    return code
+
+
+def restart_argv(executable: str, orig_argv: list[str]) -> list[str]:
+    """Aufruf für den Neustart: derselbe Interpreter mit denselben Argumenten (auch „-m devicehub“),
+    aber mit Fenster – wer auf „Neu starten“ klickt, hat es gerade offen."""
+    return [executable, *(a for a in orig_argv[1:] if a != "--tray")]

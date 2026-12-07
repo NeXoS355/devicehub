@@ -3,6 +3,8 @@ und Layout-Helfer. Geräteunabhängig – nutzbar für Headsets, Mäuse, Tastatu
 
 from __future__ import annotations
 
+import math
+
 from PyQt6.QtCore import (
     QEasingCurve, QPointF, QPropertyAnimation, QRectF, QSize, Qt, QTimer, QVariantAnimation,
     pyqtProperty, pyqtSignal,
@@ -322,6 +324,14 @@ def draw_device_icon(p: QPainter, r: QRectF, kind: str, color: QColor) -> None:
         pts = [(0.30, 0.32), (0.68, 0.66), (0.50, 0.84), (0.50, 0.16), (0.68, 0.34), (0.30, 0.68)]  # Rune
         for (ax, ay), (bx, by) in zip(pts, pts[1:]):
             p.drawLine(QPointF(x0 + ax * s, y0 + ay * s), QPointF(x0 + bx * s, y0 + by * s))
+    elif kind == "settings":
+        c = QPointF(x0 + 0.5 * s, y0 + 0.5 * s)
+        p.drawEllipse(c, 0.27 * s, 0.27 * s)                              # Zahnrad
+        p.drawEllipse(c, 0.10 * s, 0.10 * s)
+        for k in range(8):
+            a = math.radians(k * 45)
+            p.drawLine(QPointF(c.x() + 0.29 * s * math.cos(a), c.y() + 0.29 * s * math.sin(a)),
+                       QPointF(c.x() + 0.40 * s * math.cos(a), c.y() + 0.40 * s * math.sin(a)))
     else:
         p.drawRoundedRect(R(0.15, 0.15, 0.7, 0.7), 0.12 * s, 0.12 * s)
     p.restore()
@@ -334,6 +344,7 @@ class DeviceTile(QPushButton):
     def __init__(self, kind: str, title: str, hue: str, parent=None) -> None:
         super().__init__(parent)
         self.kind, self.title_text, self.hue = kind, title, QColor(hue)
+        self.footer = False
         self.status = ""
         self.setCheckable(True)
         self.setAutoExclusive(True)
@@ -390,7 +401,8 @@ class DeviceNav(QWidget):
         mark = QLabel(title)
         mark.setObjectName("wordmark")
         self._lay.addWidget(mark)
-        self._lay.addStretch(1)
+        self._stretch = QWidget()  # Abstand zwischen Geräten und Fußeinträgen
+        self._lay.addWidget(self._stretch, 1)
         self._current = 0
         self._user_chose = False  # bis zum ersten Klick: immer den obersten sichtbaren Eintrag wählen
         self._ind_y = -1.0
@@ -398,11 +410,17 @@ class DeviceNav(QWidget):
         self._ind_anim.setEasingCurve(QEasingCurve.Type.OutCubic)
         self._ind_anim.valueChanged.connect(lambda v: (setattr(self, "_ind_y", float(v)), self.update()))
 
-    def addDevice(self, kind: str, title: str, hue: str) -> DeviceTile:
+    def addDevice(self, kind: str, title: str, hue: str, footer: bool = False) -> DeviceTile:
+        """footer: fester Eintrag unten (z. B. Einstellungen) – zählt nicht als Gerät und wird nie
+        automatisch gewählt."""
         tile = DeviceTile(kind, title, hue)
+        tile.footer = footer
         idx = len(self.tiles)
         tile.clicked.connect(lambda _=False, i=idx: (setattr(self, "_user_chose", True), self.setCurrentIndex(i)))
-        self._lay.insertWidget(self._lay.count() - 1, tile)
+        if footer:
+            self._lay.addWidget(tile)
+        else:
+            self._lay.insertWidget(self._lay.indexOf(self._stretch), tile)
         self.tiles.append(tile)
         if idx == 0:
             tile.setChecked(True)
@@ -419,7 +437,7 @@ class DeviceNav(QWidget):
             return
         tile.setVisible(visible)
         if self.tiles[self._current].isHidden() or self._ind_y < 0 or (visible and not self._user_chose):
-            nxt = next((j for j, t in enumerate(self.tiles) if not t.isHidden()), None)
+            nxt = next((j for j, t in enumerate(self.tiles) if not t.isHidden() and not t.footer), None)
             self._ind_y = -1.0  # Markierung springt ohne Animation
             if nxt is None:
                 self.update()
@@ -430,7 +448,7 @@ class DeviceNav(QWidget):
         QTimer.singleShot(0, lambda: self._place(False))  # Einträge darüber haben sich verschoben
 
     def hasVisibleTiles(self) -> bool:
-        return any(not t.isHidden() for t in self.tiles)
+        return any(not t.isHidden() and not t.footer for t in self.tiles)
 
     def setCurrentIndex(self, i: int) -> None:
         if not 0 <= i < len(self.tiles) or self.tiles[i].isHidden():

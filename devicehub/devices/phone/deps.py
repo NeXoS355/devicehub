@@ -16,6 +16,8 @@ import shutil
 from dataclasses import dataclass
 from pathlib import Path
 
+from ...core.system import os_family  # noqa: F401  (auch für Tests/Aufrufer hier)
+
 PKGBUILD_DIR = Path(__file__).resolve().parents[3] / "packaging" / "idevicerestore"
 
 
@@ -39,23 +41,6 @@ def missing() -> list[Tool]:
 
 def missing_text(tools: list[Tool]) -> str:
     return ", ".join(f"{t.binary} ({t.purpose})" for t in tools)
-
-
-def os_family(os_release: str | None = None) -> str:
-    """arch | debian | fedora | unknown – aus /etc/os-release (ID und ID_LIKE)."""
-    if os_release is None:
-        try:
-            os_release = Path("/etc/os-release").read_text()
-        except OSError:
-            return "unknown"
-    ids: set[str] = set()
-    for line in os_release.splitlines():
-        if line.startswith(("ID=", "ID_LIKE=")):
-            ids |= set(line.split("=", 1)[1].strip().strip('"').split())
-    for fam, names in (("arch", {"arch"}), ("debian", {"debian", "ubuntu"}), ("fedora", {"fedora", "rhel"})):
-        if ids & names:
-            return fam
-    return "unknown"
 
 
 def aur_helper() -> str | None:

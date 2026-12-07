@@ -18,14 +18,24 @@ from PyQt6.QtWidgets import (
 from ...core.system import background, dir_signature
 from ...ui.theme import AMBER, EDGE, INK
 from ...ui.widgets import BatteryGauge, clear_layout, form_layout, hbox, hint, page
+from .. import KDECONNECT, install_hint
 from ..base import BatteryState, DeviceModule
-from . import android, ios, kdeconnect, phones
+from . import android, ios, phones
 from .backup_view import BackupPage, device_word
 from .phones import Phone, fmt_bytes
 
 POLL_MS = 3000         # USB prüfen (billig)
 DETAIL_MS = 30_000     # Akku usw. vom Telefon lesen, solange das Fenster offen ist
 DETAIL_BG_MS = 300_000  # im Tray: Akku fürs Tray seltener
+
+
+def _kdc():
+    """KDE-Connect-Anbindung (braucht python-gobject) – erst bei Bedarf laden, damit Mobile auch ohne läuft."""
+    try:
+        from . import kdeconnect
+        return kdeconnect
+    except (ImportError, ValueError):  # ValueError: gi ohne passende Gio-Version
+        return None
 
 
 class PhoneModule(DeviceModule):
@@ -191,7 +201,7 @@ class PhoneModule(DeviceModule):
         if usb_changed:
             self.sig = sig
             self.usb_found = phones.find_usb()
-        kdevs = kdeconnect.phones()
+        kdevs = (_kdc().phones() if _kdc() else [])
         kdc_state = tuple((k.id, k.reachable, k.battery, k.charging) for k in kdevs)
         if not usb_changed and kdc_state == self.kdc_state:
             return
@@ -257,8 +267,8 @@ class PhoneModule(DeviceModule):
         p = self.phone
         if not p or p.kdc is None:
             return
-        did, label = p.kdc.id, kdeconnect.ACTIONS[plugin][0]
-        background(lambda: kdeconnect.call(did, plugin),
+        did, label = p.kdc.id, _kdc().ACTIONS[plugin][0]
+        background(lambda: _kdc().call(did, plugin),
                    lambda r: self.host.message(f"✔ {label}" if r[0] else f"✖ {label}: {r[1]}", 5000))
 
     def kdc_share(self) -> None:
@@ -268,7 +278,7 @@ class PhoneModule(DeviceModule):
         files, _ = QFileDialog.getOpenFileNames(self.box_kdc.window(), f"An {p.name} senden")
         did = p.kdc.id
         for f in files:
-            background(lambda f=f: kdeconnect.share_file(did, f),
+            background(lambda f=f: _kdc().share_file(did, f),
                        lambda r, f=f: self.host.message(f"✔ Gesendet: {f.rsplit('/', 1)[-1]}" if r[0]
                                                         else f"✖ Senden fehlgeschlagen: {r[1]}", 5000))
 
@@ -370,7 +380,8 @@ class PhoneModule(DeviceModule):
         if p.usb and p.kdc is None:
             help_text += (" Kabellos: die App „KDE Connect“ auf dem Telefon installieren und mit diesem PC koppeln."
                           if shutil.which("kdeconnectd") or shutil.which("kdeconnect-cli") else
-                          " Kabellos: KDE Connect am PC (sudo pacman -S kdeconnect) und auf dem Telefon installieren.")
+                          f" Kabellos: KDE Connect am PC („{install_hint([KDECONNECT])}“) und auf dem Telefon "
+                          "installieren.")
         self.lbl_help.setText(help_text)
         self.lbl_sub.setText(" · ".join(x for x in (p.model, p.os, " + ".join(p.via)) if x))
         self.render_kdc(p)
@@ -432,7 +443,7 @@ class PhoneModule(DeviceModule):
             b = QPushButton("Datei senden …")
             b.clicked.connect(self.kdc_share)
             self.kdc_lay.addWidget(b)
-        for plugin, (label, *_rest) in kdeconnect.ACTIONS.items():
+        for plugin, (label, *_rest) in _kdc().ACTIONS.items():
             if plugin in k.plugins:
                 b = QPushButton(label)
                 b.clicked.connect(lambda _=False, pl=plugin: self.kdc_action(pl))

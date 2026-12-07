@@ -51,7 +51,8 @@ def read(p: Phone) -> Phone:
     maker = ANDROID_VENDORS.get(p.usb["vid"], "")
     p.model = f"{maker} {p.usb.get('product', '')}".strip()
     if not available():
-        p.state = "Für Details fehlt adb (sudo pacman -S android-tools)."
+        from .. import ADB, install_hint
+        p.state = f"Für Details fehlt adb – installieren mit „{install_hint([ADB])}“."
         return p
     if not p.usb.get("adb"):
         p.state = "USB-Debugging ist aus – in den Entwickleroptionen des Telefons einschalten."

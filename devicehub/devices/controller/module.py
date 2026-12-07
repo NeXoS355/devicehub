@@ -11,7 +11,7 @@ from PyQt6.QtWidgets import (
 from ...core.system import dir_signature
 from ...ui.theme import font
 from ...ui.widgets import BatteryGauge, form_layout, hbox, hint, labeled_slider, page
-from ..base import BatteryState, DeviceModule, missing_module
+from ..base import BatteryState, DeviceModule
 from . import gamepad as gp
 from .view import PadView
 
@@ -24,10 +24,6 @@ class ControllerModule(DeviceModule):
     key = "controller"
     title = "Controller"
     kind = "controller"
-
-    @classmethod
-    def missing_requirements(cls) -> list[str]:
-        return missing_module("evdev", "python-evdev")
 
     def __init__(self, host) -> None:
         super().__init__(host)

@@ -8,7 +8,7 @@ wird so ergänzt:
      build_pages() liefert die Seiten (Reiter oben)
   3. optional: status_text(), battery(), tray_actions(), on_tray_middle_click(), shutdown(),
      set_background() – im Tray keine unnötigen Abfragen
-  4. Klasse in devices/__init__.py in MODULES eintragen
+  4. Eintrag in REGISTRY in devices/__init__.py (Name, Symbol, Beschreibung, was es braucht)
 
 Das Modul spricht nur über `host` mit dem Fenster (Meldungen, Tray, Seiten
 ein-/ausblenden) und hat einen eigenen Konfigurationsabschnitt `self.cfg`.
@@ -47,11 +47,6 @@ class Host(Protocol):
     def status_changed(self) -> None: ...
 
 
-def missing_module(module: str, package: str) -> list[str]:
-    """Für missing_requirements(): [] wenn das Python-Modul da ist, sonst der Installationshinweis."""
-    import importlib.util
-    return [] if importlib.util.find_spec(module) else [f"{package} (sudo pacman -S {package})"]
-
 
 class DeviceModule(QObject):
     key: str = ""      # Name des Konfigurationsabschnitts
@@ -62,11 +57,6 @@ class DeviceModule(QObject):
         super().__init__()
         self.host = host
         self.cfg = host.config.section(self.key)
-
-    @classmethod
-    def missing_requirements(cls) -> list[str]:
-        """Fehlende Programme (z. B. ['headsetcontrol']) – dann wird ein Hinweis gezeigt."""
-        return []
 
     def build_pages(self) -> list[tuple[str, QWidget]]:
         """Seiten als (Titel, Widget); wird einmal beim Start aufgerufen."""

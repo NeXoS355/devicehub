@@ -32,23 +32,29 @@ Mit `--test-device` nutzt das Headset ein Testgerät von HeadsetControl und eine
 
 ## Voraussetzungen
 
-Python 3.10+ und PyQt6. Alles andere braucht nur der jeweilige Bereich; fehlt etwas, zeigt die App
-dort, was zu installieren ist.
+Immer: Python 3.10+ und PyQt6 (`sudo pacman -S python-pyqt6` bzw. `sudo apt install python3-pyqt6`).
 
-```sh
-sudo pacman -S python-pyqt6                         # immer
-sudo pacman -S headsetcontrol                       # Headset
-sudo pacman -S python-evdev                         # Tastatur, Controller
-sudo pacman -S libratbag python-gobject             # Maus (python-gobject auch für KDE Connect und Hue-Sync)
-sudo pacman -S ddcutil                              # Monitore
-sudo pacman -S libimobiledevice usbmuxd kio-extras  # iPhone
-sudo pacman -S android-tools kdeconnect             # Android, kabellos (KDE Connect)
-# iPhone/iPad-Update: idevicerestore – Knopf „Fehlende Programme installieren“ im Reiter „Update“
-# (Arch: libirecovery aus dem AUR + packaging/idevicerestore/PKGBUILD)
-sudo pacman -S v4l-utils ffmpeg                     # Webcam
-sudo pacman -S gst-plugin-pipewire python-numpy     # Hue-Bildschirm-Sync (numpy optional)
-sudo pacman -S bluez && sudo systemctl enable --now bluetooth   # Bluetooth (Ubuntu/Mint: vorinstalliert)
-```
+Alles andere braucht nur das jeweilige Modul. Unter **Einstellungen** (unten in der Seitenleiste)
+lassen sich Module ein- und ausschalten; abgeschaltete lädt die App gar nicht. Ohne eigene Wahl ist ein
+Modul an, sobald seine notwendigen Programme installiert sind. Dieselbe Seite listet je Modul, was
+notwendig und was optional ist, mit dem Installationsbefehl für das eigene System (apt, dnf oder pacman
+– zum Kopieren oder direkt im Terminal ausführen). Die Tabelle hier ist die Kurzfassung.
+
+| Modul | Pflicht | Optional | Arch (pacman) | Ubuntu/Mint (apt) |
+|---|---|---|---|---|
+| Headset | headsetcontrol | PipeWire (Software-EQ) | `headsetcontrol` | `headsetcontrol`¹ |
+| Tastatur, Controller | python-evdev | – | `python-evdev` | `python3-evdev` |
+| Maus | libratbag, python-gobject | – | `libratbag python-gobject` | `ratbagd python3-gi` |
+| Mobile | – | iPhone/iPad, Android, KDE Connect | `libimobiledevice usbmuxd kio-extras android-tools kdeconnect` | `libimobiledevice-utils usbmuxd kio-extras adb kdeconnect` |
+| Webcam | v4l-utils, ffmpeg | – | `v4l-utils ffmpeg` | `v4l-utils ffmpeg` |
+| VR | – | – | – | – |
+| Licht (Hue) | – | Bildschirm-Sync, numpy | `gst-plugin-pipewire python-gobject python-numpy` | `gstreamer1.0-pipewire python3-gi python3-numpy` |
+| Monitore | ddcutil | – | `ddcutil` | `ddcutil` |
+| Bluetooth | BlueZ (Dienst läuft) | – | `bluez` + `sudo systemctl enable --now bluetooth` | vorinstalliert |
+
+¹ nicht in allen Paketquellen – sonst von [GitHub](https://github.com/Sapd/HeadsetControl).
+iPhone/iPad-Update braucht zusätzlich idevicerestore: Knopf „Fehlende Programme installieren“ im
+Reiter „Update“ (Arch: libirecovery aus dem AUR + `packaging/idevicerestore/PKGBUILD`).
 
 Für zwei Geräte gibt es udev-Regeln in [`udev/`](udev/): die Live-Abfrage der G502 und die Lightbar
 von PlayStation-Controllern. Einrichten:
@@ -64,7 +70,7 @@ Fenster funktionieren. Er lässt sich in der App unter Tastatur → Dienst einri
 
 | Datei | Inhalt |
 |---|---|
-| `~/.config/devicehub/settings.json` | Einstellungen aller Bereiche |
+| `~/.config/devicehub/settings.json` | Einstellungen aller Bereiche, Abschnitt `app.modules`: ein-/ausgeschaltete Module |
 | `~/.config/devicehub/g710.json` | Belegung der G-Tasten |
 | `~/.config/huesync/config.json` | Hue-Kopplung und Sync-Einstellungen |
 
@@ -84,7 +90,9 @@ udev/, desktop/      udev-Regeln und Vorlagen für den Startmenü-Eintrag
 
 Ein neuer Gerätetyp ist ein Ordner unter `devicehub/devices/` mit einer Klasse, die von
 `DeviceModule` erbt; die Schnittstelle ist in [`devices/base.py`](devicehub/devices/base.py)
-beschrieben. Im Tray fragen die Module ihre Geräte nur so oft ab, wie es für Akku und Warnungen nötig ist.
+beschrieben. Dazu kommt ein Eintrag in `REGISTRY` in
+[`devices/__init__.py`](devicehub/devices/__init__.py): Name, Symbol, Kurzbeschreibung und was das
+Modul braucht – daraus entstehen Einstellungsseite und Standard-Auswahl, ohne das Modul zu laden. Im Tray fragen die Module ihre Geräte nur so oft ab, wie es für Akku und Warnungen nötig ist.
 
 ## Tests
 

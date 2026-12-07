@@ -40,10 +40,6 @@ class HeadsetModule(DeviceModule):
     title = "Headset"
     kind = "headset"
 
-    @classmethod
-    def missing_requirements(cls) -> list[str]:
-        return [] if HeadsetControl.installed() else ["headsetcontrol"]
-
     def __init__(self, host) -> None:
         super().__init__(host)
         self.hc = HeadsetControl(test_mode=host.test_mode)

@@ -23,11 +23,6 @@ class CameraModule(DeviceModule):
     title = "Webcam"
     kind = "camera"
 
-    @classmethod
-    def missing_requirements(cls) -> list[str]:
-        missing = v4l2.installed()
-        return [f"{', '.join(missing)} (sudo pacman -S v4l-utils ffmpeg)"] if missing else []
-
     def __init__(self, host) -> None:
         super().__init__(host)
         self.cams: list[v4l2.Camera] = []

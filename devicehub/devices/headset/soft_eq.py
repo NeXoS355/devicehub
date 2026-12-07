@@ -101,8 +101,12 @@ class SoftEQ:
         self.stop()
         self.conf_path.parent.mkdir(parents=True, exist_ok=True)
         self.conf_path.write_text(build_config(target_sink, description, gains))
-        self.proc = subprocess.Popen(["pipewire", "-c", str(self.conf_path)],
-                                     stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        try:
+            self.proc = subprocess.Popen(["pipewire", "-c", str(self.conf_path)],
+                                         stdout=subprocess.DEVNULL, stderr=subprocess.PIPE, text=True)
+        except OSError:
+            self.proc = None
+            return "Programm „pipewire“ nicht gefunden – siehe Einstellungen → Headset"
         for _ in range(40):  # bis zu 4 s auf den Knoten warten
             time.sleep(0.1)
             if self.proc.poll() is not None:
@@ -116,14 +120,14 @@ class SoftEQ:
             self.stop()
             return "Equalizer-Gerät erscheint nicht in PipeWire"
         self.prev_default = _default_sink()
-        subprocess.run(["pactl", "set-default-sink", SINK_NAME], capture_output=True)
+        _pactl("set-default-sink", SINK_NAME)
         return None
 
     def stop(self) -> None:
         if self.proc and self.proc.poll() is None:
             # Standardausgabe zurücksetzen, bevor das Gerät verschwindet
             if _default_sink() == SINK_NAME and self.prev_default and self.prev_default != SINK_NAME:
-                subprocess.run(["pactl", "set-default-sink", self.prev_default], capture_output=True)
+                _pactl("set-default-sink", self.prev_default)
             self.proc.terminate()
             try:
                 self.proc.wait(timeout=3)
@@ -160,6 +164,13 @@ class SoftEQ:
         return None
 
 
+def _pactl(*args: str) -> str:
+    """pactl aufrufen; ohne pactl (optional) bleibt nur die Standardausgabe unverändert."""
+    try:
+        return subprocess.run(["pactl", *args], capture_output=True, text=True, timeout=5).stdout.strip()
+    except (OSError, subprocess.TimeoutExpired):
+        return ""
+
+
 def _default_sink() -> str | None:
-    r = subprocess.run(["pactl", "get-default-sink"], capture_output=True, text=True)
-    return r.stdout.strip() or None
+    return _pactl("get-default-sink") or None

@@ -94,7 +94,9 @@ def _kv(args: list[str]) -> tuple[int, dict[str, str]]:
 def read(p: Phone) -> Phone:
     """Details ergänzen (blockiert, ca. 1 s). Bei Problemen steht der Grund in p.state."""
     if missing():
-        p.state = f"Für Details fehlt: {', '.join(missing())} (sudo pacman -S {' '.join(missing())})"
+        from .. import IMOBILE, USBMUXD, install_hint
+        needs = [n for n in (IMOBILE, USBMUXD) if not n.present()] or [IMOBILE]
+        p.state = f"Für Details fehlt: {', '.join(missing())} – installieren mit „{install_hint(needs)}“"
         return p
     word = next((w for w in ("iPad", "iPod") if p.usb.get("product", "").startswith(w)), "iPhone")
     u = udid_for(p.usb.get("serial", ""))

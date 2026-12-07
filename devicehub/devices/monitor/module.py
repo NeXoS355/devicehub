@@ -36,10 +36,6 @@ class MonitorModule(DeviceModule):
     title = "Monitore"
     kind = "monitor"
 
-    @classmethod
-    def missing_requirements(cls) -> list[str]:
-        return [] if ddc.installed() else ["ddcutil (sudo pacman -S ddcutil)"]
-
     def __init__(self, host) -> None:
         super().__init__(host)
         self.monitors: list[dict] = list(self.cfg.get("known", []))  # schneller Start
