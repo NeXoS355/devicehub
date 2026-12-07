@@ -352,23 +352,29 @@ class BackupPage(QObject):
         self.proc.readyReadStandardOutput.connect(self.on_output)
         self.proc.finished.connect(self.on_finished)
         self.proc.errorOccurred.connect(self.on_error)
+        self.bar.setRange(0, 1000)
         self.bar.setValue(0)
-        self.lbl_run.setText("Backup startet …")
+        self.lbl_run.setText(f"Backup startet … Fragt das {device_word(p)} nach dem Gerätecode, bitte dort eingeben.")
         self.lbl_run.setStyleSheet("")
         self.set_running(True)
         self.render()
-        self.proc.start(bk.TOOL, bk.backup_args(self.udid, self.base))
+        cmd = bk.backup_command(self.udid, self.base)
+        self.proc.start(cmd[0], cmd[1:])
 
     def on_output(self) -> None:
         chunk = bytes(self.proc.readAllStandardOutput()).decode(errors="replace")
         self.out = (self.out + chunk)[-65536:]
-        pct = bk.parse_progress(chunk)
+        pct = bk.parse_progress(self.out[-4096:])  # Ende der Ausgabe: „Finished“ kann im nächsten Stück stehen
         word = device_word(self.phone) if self.phone else "iPhone"
         if "Waiting for passcode" in chunk:
             self.lbl_run.setText(f"Code am {word} eingeben, um das Backup zu erlauben …")
         elif pct is not None:
+            self.bar.setRange(0, 1000)
             self.bar.setValue(round(pct * 10))
-            self.lbl_run.setText(f"Sichere Daten … {pct:.0f} %")
+            self.lbl_run.setText(f"Sichere Daten … {pct:.0f} % gesamt")
+        elif "Receiving files" in chunk and self.bar.maximum():
+            self.bar.setRange(0, 0)  # läuft, Gesamtwert kommt erst mit dem ersten fertigen Block
+            self.lbl_run.setText("Sichere Daten …")
         elif "Backup will be" in chunk or "Requesting backup" in chunk:
             self.lbl_run.setText(f"{word} bereitet das Backup vor …")
 
@@ -383,9 +389,18 @@ class BackupPage(QObject):
         self.finish(*bk.result_text(code, self.out))
 
     def finish(self, ok: bool, text: str) -> None:
+        try:
+            log = bk.log_path()
+            log.parent.mkdir(parents=True, exist_ok=True)
+            log.write_text(self.out.replace("\r", "\n"))
+            if not ok:
+                text += f" Protokoll: {log}"
+        except OSError:
+            pass
         if self.proc is not None:
             self.proc.deleteLater()
         self.proc = None
+        self.bar.setRange(0, 1000)
         if ok:
             self.bar.setValue(1000)
         self.lbl_run.setText(text)

@@ -140,16 +140,31 @@ def set_encryption(udid: str, on: bool, password: str) -> tuple[bool, str]:
     return ok, last
 
 
-def backup_args(udid: str, base: Path) -> list[str]:
-    return ["-u", udid, "backup", str(base)]
+def backup_command(udid: str, base: Path) -> list[str]:
+    """Programm und Argumente. idevicebackup2 leert seine Ausgabe nicht nach jeder Zeile; an einer Pipe
+    (statt im Terminal) käme z. B. „Waiting for passcode“ erst Minuten später an. stdbuf schaltet auf
+    zeilenweise Ausgabe um."""
+    args = [TOOL, "-u", udid, "backup", str(base)]
+    return (["stdbuf", "-oL", "-eL"] + args) if shutil.which("stdbuf") else args
 
 
-_PCT = re.compile(r"(\d{1,3}(?:\.\d+)?)%")
+def log_path() -> Path:
+    """Vollständige Ausgabe des letzten Backup-Laufs – für die Fehlersuche."""
+    return Path.home() / ".cache" / "devicehub" / "backup-last.log"
+
+
+_DEVICE_ERR = re.compile(r"^ErrorCode (\d+): (.*)$", re.M)
+
+
+# idevicebackup2 schreibt zwei Balken abwechselnd in dieselbe Zeile (mit \r):
+#   „[===   ]  45% (1.2 MB/3.4 MB)“  je Datenblock – beginnt bei jedem Block wieder bei 0
+#   „[===   ]  12% Finished“         Gesamtfortschritt, vom Gerät gemeldet
+_OVERALL = re.compile(r"(\d{1,3}(?:\.\d+)?)%\s*Finished")
 
 
 def parse_progress(text: str) -> float | None:
-    """Letzte Prozentangabe aus der Ausgabe von idevicebackup2 (Fortschrittsbalken mit \\r)."""
-    hits = _PCT.findall(text)
+    """Letzter Gesamtfortschritt aus der Ausgabe von idevicebackup2; Block-Fortschritte zählen nicht."""
+    hits = _OVERALL.findall(text)
     if not hits:
         return None
     v = float(hits[-1])
@@ -167,5 +182,13 @@ def result_text(code: int, out: str) -> tuple[bool, str]:
         return False, "Backup fehlgeschlagen: Am Zielort ist nicht genug Platz."
     if "could not connect to lockdownd" in low or "no device found" in low:
         return False, "Backup fehlgeschlagen: Gerät nicht erreichbar – entsperren, Kabel prüfen."
+    dev = _DEVICE_ERR.findall(out)
+    if dev:  # Fehler, den das Gerät selbst meldet, mit seiner Beschreibung
+        num, desc = dev[-1]
+        txt = f"Backup fehlgeschlagen: Das Gerät meldet Fehler {num}" + (f" ({desc.strip()})" if desc.strip() not in
+                                                                         ("", "(Unknown)") else "")
+        if "Waiting for passcode" in out:
+            txt += ". Es hatte nach dem Gerätecode gefragt – wurde er am Gerät eingegeben?"
+        return False, txt + "."
     err = next((ln.strip() for ln in reversed(out.splitlines()) if "error" in ln.lower() or "failed" in ln.lower()), "")
     return False, f"Backup fehlgeschlagen{': ' + err if err else f' (Code {code})'}."

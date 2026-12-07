@@ -36,11 +36,29 @@ class Estimate(unittest.TestCase):
 
 
 class Progress(unittest.TestCase):
-    def test_last_percentage_wins(self):
+    def test_last_overall_percentage_wins(self):
         self.assertEqual(bk.parse_progress("\r[===   ]  12% Finished\r[=====  ]  47% Finished"), 47.0)
+
+    def test_per_block_progress_is_ignored(self):
+        out = "\r[==   ]  12% Finished\n\r[====   ]  80% (2.7 MB/3.4 MB)     \r[=====]  100% (3.4 MB/3.4 MB)     "
+        self.assertEqual(bk.parse_progress(out), 12.0)
+        self.assertIsNone(bk.parse_progress("\r[====   ]  80% (2.7 MB/3.4 MB)     "))
 
     def test_no_percentage(self):
         self.assertIsNone(bk.parse_progress("Receiving files"))
+
+    def test_device_error_with_description(self):
+        out = "*** Waiting for passcode to be entered on the device ***\nErrorCode 208: Passcode timeout\nBackup Failed (Error Code 208).\n"
+        ok, txt = bk.result_text(208, out)
+        self.assertFalse(ok)
+        self.assertIn("Fehler 208 (Passcode timeout)", txt)
+        self.assertIn("Gerätecode", txt)
+
+    def test_command_is_line_buffered(self):
+        cmd = bk.backup_command("abc", Path("/tmp/x"))
+        self.assertEqual(cmd[-4:], ["-u", "abc", "backup", "/tmp/x"])
+        if cmd[0] == "stdbuf":
+            self.assertEqual(cmd[1:4], ["-oL", "-eL", "idevicebackup2"])
 
     def test_result_texts(self):
         self.assertTrue(bk.result_text(0, "...\nBackup Successful.\n")[0])
