@@ -12,15 +12,17 @@ import time
 from PyQt6.QtCore import QRectF, Qt, QTimer
 from PyQt6.QtGui import QColor, QFont, QPainter
 from PyQt6.QtWidgets import (
-    QButtonGroup, QColorDialog, QComboBox, QFrame, QGridLayout, QGroupBox, QHBoxLayout, QLabel,
+    QButtonGroup, QColorDialog, QComboBox, QFrame, QGroupBox, QHBoxLayout, QLabel,
     QPushButton, QRadioButton, QSpinBox, QVBoxLayout, QWidget,
 )
 
 from ...core.system import background, err_line
-from ...ui.theme import AMBER, EDGE, HUES, MUTED, TEXT, font
+from ...ui.theme import AMBER, EDGE, HUES, INK, MUTED, TEXT, font
 from ...ui.widgets import ToggleSwitch, form_layout, hint, labeled_slider, page, repolish
 from ..base import DeviceModule
 from . import ratbag as rb
+from . import layouts
+from .diagram import MouseDiagram
 from .hidpp import HidppLive, find_hidpp_hidraw
 
 POLL_MS = 10_000
@@ -28,16 +30,6 @@ LIVE_MS = 1000   # aktive DPI-Stufe/Profil direkt an der Maus abfragen (nur bei 
 COMMIT_QUIET_MS = 15_000  # so lange nach dem Schreiben keine Live-Abfragen: die Maus
                           # beantwortet HID++ nur nacheinander, ratbagd schreibt im Hintergrund
 FAILS_UNTIL_GONE = 3      # erst nach so vielen Fehlschlägen gilt die Maus als getrennt
-
-# Bezeichnungen der G502-Tasten in der Reihenfolge von libratbag.
-# Index 5 = Daumentaste (am Gerät bestätigt: löst dort den belegten Rechtsklick aus),
-# Index 8 = Taste hinter dem Rad (ab Werk Profilwechsel).
-G502_BUTTONS = [
-    "Linke Taste", "Rechte Taste", "Mittlere Taste (Rad drücken)", "Daumen hinten (G4)",
-    "Daumen vorne (G5)", "Daumentaste (G6)", "Neben links, hinten (G7)",
-    "Neben links, vorne (G8)", "Oben hinter dem Rad (G9)", "Rad nach rechts kippen", "Rad nach links kippen",
-]
-
 
 class DpiBar(QWidget):
     """Balken für eine DPI-Stufe: Höhe = Anteil am Maximum, aktive Stufe in Amber."""
@@ -126,6 +118,61 @@ class DpiStage(QFrame):
             self.spin.setValue(v)
         if v != self.res["dpi"]:
             self.on_change(self, "dpi", v)
+
+
+class ButtonRow(QFrame):
+    """Eine Taste in der Liste: Nummer wie in der Grafik, Name, Belegung, „Ändern“."""
+
+    def __init__(self, index: int, on_hover, on_edit, parent=None) -> None:
+        super().__init__(parent)
+        self.setObjectName("btnRow")
+        self.index, self.on_hover, self.on_edit = index, on_hover, on_edit
+        h = QHBoxLayout(self)
+        h.setContentsMargins(10, 7, 8, 7)
+        h.setSpacing(12)
+        self.badge = QLabel(str(index + 1))
+        self.badge.setObjectName("btnBadge")
+        self.badge.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        self.badge.setFixedSize(24, 24)
+        self.badge.setFont(font(10, QFont.Weight.DemiBold, numeric=True))
+        text = QVBoxLayout()
+        text.setSpacing(1)
+        self.name = QLabel()
+        self.name.setFont(font(10.5, QFont.Weight.Medium))
+        self.value = QLabel()
+        self.value.setObjectName("btnValue")
+        text.addWidget(self.name)
+        text.addWidget(self.value)
+        self.edit = QPushButton("Ändern")
+        self.edit.clicked.connect(lambda: on_edit(index))
+        h.addWidget(self.badge)
+        h.addLayout(text, 1)
+        h.addWidget(self.edit)
+
+    def load(self, name: str, value: str, assigned: bool, locked: bool) -> None:
+        self.name.setText(name)
+        self.value.setText(value + ("  ·  fest" if locked else ""))
+        self.setProperty("assigned", "true" if assigned else "false")
+        self.edit.setVisible(not locked)
+        self.setToolTip("Bleibt immer Linksklick, damit die Maus bedienbar bleibt." if locked else "")
+        repolish(self)
+        for wdg in (self.badge, self.value):
+            repolish(wdg)
+
+    def set_highlight(self, on: bool) -> None:
+        if self.property("hl") != on:
+            self.setProperty("hl", on)
+            repolish(self)
+
+    def enterEvent(self, _e) -> None:
+        self.on_hover(self.index)
+
+    def leaveEvent(self, _e) -> None:
+        self.on_hover(-1)
+
+    def mouseDoubleClickEvent(self, _e) -> None:
+        if self.edit.isVisible():
+            self.on_edit(self.index)
 
 
 class MouseModule(DeviceModule):
@@ -247,7 +294,7 @@ class MouseModule(DeviceModule):
             _, vid, pid, *_ = self.dev["model"].split(":")
         except (TypeError, ValueError):
             return []
-        return [usb_target("Logitech G502", vid, pid, [
+        return [usb_target(self.device_name(), vid, pid, [
             ("Name laut ratbagd", self.dev.get("name") or "–"),
             ("Profile", str(len(self.dev.get("profiles") or []))),
             ("Live-Abfrage (HID++)", "aktiv" if self.live else (self.live_error or "–")),
@@ -263,10 +310,18 @@ class MouseModule(DeviceModule):
         if not self.dev:
             return "Suche Maus …"
         prof = next((p for p in self.dev["profiles"] if p["active"]), None)
+        short = self.layout.short if self.layout is not layouts.GENERIC else self.device_name()
         if not prof:
-            return "G502"
+            return short
         dpi = self.live_state.get("dpi") or next((r["dpi"] for r in prof["resolutions"] if r["active"]), None)
-        return f"G502, Profil {prof['index'] + 1}" + (f", {dpi} DPI" if dpi else "")
+        return f"{short}, Profil {prof['index'] + 1}" + (f", {dpi} DPI" if dpi else "")
+
+    @property
+    def layout(self) -> layouts.Layout:
+        return layouts.for_model(self.dev["model"]) if self.dev else layouts.GENERIC
+
+    def device_name(self) -> str:
+        return (self.dev or {}).get("name") or "Maus"
 
     # ================================================== Gemeinsame Kopfleiste
     def header(self, v: QVBoxLayout, w: QWidget) -> None:
@@ -338,8 +393,8 @@ class MouseModule(DeviceModule):
         for s in self.stages:
             row.addWidget(s)
         dl.addLayout(row)
-        dl.addWidget(hint("Mit G7/G8 schaltest du an der Maus zwischen den Stufen um. Die amberfarbene "
-                          "Stufe ist gerade aktiv, „Standard“ gilt nach dem Profilwechsel."))
+        self.lbl_dpi_hint = hint()
+        dl.addWidget(self.lbl_dpi_hint)
         self.lbl_live = hint()
         dl.addWidget(self.lbl_live)
         v.addWidget(dpi)
@@ -351,14 +406,35 @@ class MouseModule(DeviceModule):
         w, v = page()
         self.header(v, w)
         box = QGroupBox("Belegung")
-        self.btn_grid = QGridLayout(box)
-        self.btn_grid.setHorizontalSpacing(14)
-        self.btn_grid.setVerticalSpacing(8)
-        self.btn_grid.setColumnStretch(1, 1)
-        self.btn_rows: list[tuple[QLabel, QLabel, QPushButton]] = []
+        hue = HUES["mouse"]
+        box.setStyleSheet(
+            f"QFrame#btnRow {{ background: {INK}; border: 1px solid {EDGE}; border-radius: 10px; }}"
+            f"QFrame#btnRow[hl=\"true\"] {{ border-color: {hue}; }}"
+            f"QFrame#btnRow QLabel {{ background: transparent; }}"
+            f"QLabel#btnBadge {{ border-radius: 12px; border: 1.5px solid {hue}; color: {TEXT}; }}"
+            f"QFrame#btnRow[assigned=\"false\"] QLabel#btnBadge {{ border: 1.5px dashed {EDGE}; color: {MUTED}; }}"
+            f"QFrame#btnRow[hl=\"true\"] QLabel#btnBadge {{ background: {hue}; color: {INK}; }}"
+            f"QLabel#btnValue {{ color: {AMBER}; }}"
+            f"QFrame#btnRow[assigned=\"false\"] QLabel#btnValue {{ color: {MUTED}; }}")
+        h = QHBoxLayout(box)
+        h.setSpacing(18)
+        self.diagram = MouseDiagram(hue)
+        self.diagram.hovered.connect(self.highlight_button)
+        self.diagram.clicked.connect(self.edit_button)
+        h.addWidget(self.diagram, 0, Qt.AlignmentFlag.AlignTop)
+        self.btn_list = QVBoxLayout()
+        self.btn_list.setSpacing(6)
+        lw = QWidget()
+        lw.setLayout(self.btn_list)
+        h.addWidget(lw, 1, Qt.AlignmentFlag.AlignTop)
+        self.btn_rows: list[ButtonRow] = []
         v.addWidget(box)
         self.buttons_box = box
-        v.addWidget(hint("Die linke Taste bleibt immer Linksklick, damit die Maus bedienbar bleibt."))
+        self.lbl_layout = hint()
+        self.lbl_layout.setVisible(False)
+        v.addWidget(self.lbl_layout)
+        v.addWidget(hint("Taste in der Grafik oder in der Liste anklicken (Doppelklick) zum Ändern. Gestrichelte "
+                         "Nummern haben keine Funktion. Die linke Taste bleibt immer Linksklick."))
         v.addStretch()
         return w
 
@@ -469,7 +545,7 @@ class MouseModule(DeviceModule):
         self._loading = True
         dev = self.dev
         for pb in self.profile_bars:
-            pb["name"].setText("Logitech G502" if dev else "Keine Maus gefunden")
+            pb["name"].setText(self.device_name() if dev else "Keine Maus gefunden")
             for i, b in enumerate(pb["buttons"]):
                 if dev and i < len(dev["profiles"]):
                     p = dev["profiles"][i]
@@ -499,6 +575,8 @@ class MouseModule(DeviceModule):
             note = ""
         self.lbl_live.setText(note)
         self.lbl_live.setVisible(bool(note))
+        self.lbl_dpi_hint.setText(" ".join(x for x in (
+            self.layout.dpi_hint, "Die amberfarbene Stufe ist gerade aktiv, „Standard“ gilt nach dem Profilwechsel.") if x))
         if dev:
             self.render_profile()
             self.render_buttons()
@@ -525,28 +603,33 @@ class MouseModule(DeviceModule):
     def render_buttons(self) -> None:
         p = self.prof
         while len(self.btn_rows) < len(p["buttons"]):
-            i = len(self.btn_rows)
-            name = QLabel()
-            name.setMinimumWidth(220)
-            val = QLabel()
-            edit = QPushButton("Ändern")
-            edit.clicked.connect(lambda _=False, ii=i: self.edit_button(ii))
-            self.btn_grid.addWidget(name, i, 0)
-            self.btn_grid.addWidget(val, i, 1)
-            self.btn_grid.addWidget(edit, i, 2)
-            self.btn_rows.append((name, val, edit))
-        for i, (name, val, edit) in enumerate(self.btn_rows):
-            visible = i < len(p["buttons"])
-            for wdg in (name, val, edit):
-                wdg.setVisible(visible)
-            if not visible:
+            row = ButtonRow(len(self.btn_rows), self.highlight_button, self.edit_button)
+            self.btn_list.addWidget(row)
+            self.btn_rows.append(row)
+        assigned = {}
+        for i, row in enumerate(self.btn_rows):
+            row.setVisible(i < len(p["buttons"]))
+            if i >= len(p["buttons"]):
                 continue
             b = p["buttons"][i]
-            name.setText(G502_BUTTONS[i] if i < len(G502_BUTTONS) else f"Taste {i + 1}")
-            val.setText(rb.describe_button(b["type"], b["value"]))
-            val.setProperty("state", "empty" if b["type"] == rb.ACTION_NONE else "set")
-            repolish(val)
-            edit.setEnabled(i != 0)
+            assigned[i] = b["type"] != rb.ACTION_NONE
+            row.load(self.layout.name(i), rb.describe_button(b["type"], b["value"]), assigned[i], i == 0)
+        self.diagram.set_buttons(self.layout.parts, len(p["buttons"]), assigned, {0})
+        lay = self.layout
+        if lay is layouts.GENERIC:
+            note = ("Für dieses Modell ist keine Tastenlage hinterlegt: eingezeichnet sind nur die Tasten, "
+                    "die bei fast allen Mäusen gleich liegen. Welche Taste welche ist, zeigt ein Test – "
+                    "Belegung ändern, schreiben, drücken.")
+        else:
+            note = ""
+        self.lbl_layout.setText(note)
+        self.lbl_layout.setVisible(bool(note))
+
+    def highlight_button(self, i: int) -> None:
+        """Taste in Grafik und Liste gleichzeitig hervorheben (-1 = keine)."""
+        self.diagram.set_highlight(i)
+        for row in self.btn_rows:
+            row.set_highlight(row.index == i)
 
     def render_leds(self) -> None:
         p = self.prof
@@ -592,8 +675,9 @@ class MouseModule(DeviceModule):
     def edit_button(self, i: int) -> None:
         from .editor import ButtonEditor
         b = self.prof["buttons"][i]
-        name = G502_BUTTONS[i] if i < len(G502_BUTTONS) else f"Taste {i + 1}"
-        dlg = ButtonEditor(name, self.sel + 1, b, self.buttons_box.window())
+        if i == 0 or i >= len(self.prof["buttons"]):
+            return
+        dlg = ButtonEditor(self.layout.name(i), self.sel + 1, b, self.buttons_box.window())
         if dlg.exec():
             kind, value = dlg.mapping()
             self.change(lambda: self.rb.set_button(b["path"], kind, value))

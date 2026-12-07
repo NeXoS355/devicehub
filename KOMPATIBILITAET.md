@@ -52,8 +52,10 @@ Stand: 22.11.2026 · ✅ am Gerät getestet · 🟡 sollte funktionieren, ungete
 
 - **Getestet:** Logitech G502 Proteus Spectrum (`046d:c332`) ✅
 - **Weitere Modelle:** 🟡 Mäuse, die libratbag unterstützt (`ratbagctl list`). Einschränkungen:
-  - Tastennamen sind für die G502 hinterlegt – bei anderen Mäusen erscheinen sie als „Taste 1, 2, …“ bzw. ggf. falsch.
-  - Gerätename in der App fest „Logitech G502“.
+  - Tastennamen und -lage (Grafik im Reiter „Tasten“) sind je Modell in `devices/mouse/layouts.py`
+    hinterlegt, bisher nur für die G502. Bei anderen Mäusen zeigt die Grafik nur Links, Rechts, Rad und
+    die zwei üblichen Daumentasten (als „meist …“); weitere Tasten stehen als „Taste 6, 7 …“ in der Liste.
+  - Gerätename kommt von libratbag.
   - Live-Abfrage von Profil/DPI-Stufe (HID++ 2.0) nur bei Logitech-Mäusen mit Onboard-Profilen
     **und** passender udev-Regel – die mitgelieferte Regel gilt nur für `046d:c332`.
   - Nur die erste erkannte Maus wird angezeigt.
